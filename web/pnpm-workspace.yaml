@@ -7,5 +7,6 @@ allowBuilds:
   deasync: false
   esbuild: true
   prisma: true
+  protobufjs: true      # ← add this line
   sharp: true
   workerd: true

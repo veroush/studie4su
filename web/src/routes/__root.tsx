@@ -11,6 +11,7 @@ import { useEffect } from 'react'
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import { LanguageProvider } from '@/lib/i18n/language-context'
 import { ScrollProgress } from '@/components/common/scroll-progress'
+import { ChatWidget } from '@/components/ai/chat-widget'
 
 import appCss from '../styles.css?url'
 
@@ -87,6 +88,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           {children}
           <VisitPing />
           <ScrollProgress />
+          <ChatWidget />
         <TanStackDevtools
           config={{
             position: 'bottom-right',

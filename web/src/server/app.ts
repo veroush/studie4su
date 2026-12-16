@@ -4,6 +4,7 @@ import { auth } from "#/lib/auth";
 import { adminOnly, attachSession, optionalAuth, requireAuth } from "./middleware/session";
 import type { AuthVariables } from "./middleware/session";
 import aboutRoutes from "./routes/about";
+import aiRoutes from "./routes/ai";
 import adminRoutes from "./routes/admin";
 import adminSettingsRoutes from "./routes/admin-settings";
 import favoritesRoutes from "./routes/favorites";
@@ -21,6 +22,7 @@ app.use("*", attachSession);
 app.on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/quiz", quizRoutes);
+app.route("/ai", aiRoutes);
 
 app.use("/admin/*", requireAuth, adminOnly);
 app.route("/admin", adminRoutes);
