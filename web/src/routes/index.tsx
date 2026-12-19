@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { GraduationCap, Search, Calendar } from 'lucide-react'
 import { Hero } from '@/components/home/hero'
+import { FillLink } from '@/components/common/fill-link'
 import { SectionHeader } from '@/components/common/section-header'
 import { SchoolCard } from '@/components/schools/school-card'
 import { EventCard } from '@/components/open-houses/event-card'
@@ -221,9 +222,14 @@ function Home() {
         <div className="max-w-[1200px] mx-auto px-6">
           <div className="flex items-end justify-between flex-wrap gap-4 mb-9">
             <SectionHeader label={t('home.featuredSchoolsLabel')} heading={t('home.featuredSchoolsHeading')} />
-            <a href="/schools" className="text-sm text-[#e8b84b] border-b border-[#e8b84b]/30 pb-0.5 hover:border-[#e8b84b] whitespace-nowrap">
+            <FillLink
+              to="/schools"
+              textScale={1.12}
+              activeTextClassName="text-[#0d2b1f]!"
+              className="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium text-[#e8b84b]"
+            >
               {t('home.allSchools')}
-            </a>
+            </FillLink>
           </div>
 
           {schoolsLoading && <LoadingState message={t('common.loadingSchools')} />}
@@ -254,9 +260,14 @@ function Home() {
         <div className="max-w-[1200px] mx-auto px-6">
           <div className="flex items-end justify-between flex-wrap gap-4 mb-9">
             <SectionHeader label={t('home.upcomingEventsLabel')} heading={t('home.upcomingEventsHeading')} />
-            <a href="/open-houses" className="text-sm text-[#e8b84b] border-b border-[#e8b84b]/30 pb-0.5 hover:border-[#e8b84b] whitespace-nowrap">
+            <FillLink
+              to="/open-houses"
+              textScale={1.12}
+              activeTextClassName="text-[#0d2b1f]!"
+              className="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium text-[#e8b84b]"
+            >
               {t('home.allEvents')}
-            </a>
+            </FillLink>
           </div>
 
           {eventsLoading && <LoadingState message={t('common.loadingEvents')} />}

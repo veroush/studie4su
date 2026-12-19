@@ -1,4 +1,10 @@
 node_modules
 .env
 .history/
-
+.env.*
+!.env.example
+*.local
+.output
+.nitro
+dist
+.DS_Store

@@ -7,6 +7,12 @@ allowBuilds:
   deasync: false
   esbuild: true
   prisma: true
-  protobufjs: true      # ← add this line
+  protobufjs: true
   sharp: true
   workerd: true
+  lightningcss: true
+  '@tanstack/devtools-vite': false
+  '@tanstack/react-router': false
+  '@tanstack/react-start': false
+  '@tanstack/router-plugin': false
+  dotenv: false
