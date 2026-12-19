@@ -67,7 +67,18 @@ export const auth = betterAuth({
 
   // rrd added 217
   baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
-  trustedOrigins: [process.env.WEB_URL ?? 'http://localhost:3000'],
+  // BETTER_AUTH_TRUSTED_ORIGINS (comma-separated) is also read by Better Auth itself.
+  trustedOrigins: [
+    ...new Set(
+      [
+        'http://localhost:3000',
+        process.env.WEB_URL,
+        process.env.BETTER_AUTH_URL,
+      ]
+        .filter((o): o is string => Boolean(o))
+        .map((o) => o.trim().replace(/\/+$/, '')),
+    ),
+  ],
   secret: process.env.BETTER_AUTH_SECRET,
 
   plugins: [tanstackStartCookies()],

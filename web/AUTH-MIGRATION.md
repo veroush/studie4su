@@ -69,7 +69,7 @@ and the live quiz are expected to affect each other.
 
 ```bash
 cp .env.example .env.local   # fill in DATABASE_URL / BETTER_AUTH_SECRET
-docker compose up -d         # local Postgres
+# (zorg dat PostgreSQL draait, zie de README in de hoofdmap)
 pnpm db:migrate               # creates the migration + applies it
 pnpm db:seed                  # loads schools/programs/quiz questions/open houses
 pnpm db:studio                # optional — inspect the data in the browser

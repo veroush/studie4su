@@ -11,6 +11,7 @@ type Msg = {
   content: string
   lang: Lang
   tr?: Partial<Record<Lang, string>>
+  sources?: string[] // websites die Studi voor dit antwoord heeft gelezen
 }
 type Pos = { x: number; y: number }
 type Side = 'above' | 'below'
@@ -38,11 +39,26 @@ const copy = {
     error: 'Oeps, ik kon even niet antwoorden. Probeer het nog eens.',
     busy: 'Ik krijg even te veel vragen tegelijk 😅 Wacht een minuutje en vraag het nog eens.',
     thinking: 'Studi denkt na…',
+    steps: [
+      'Studi denkt na…',
+      'Ik zoek de opleidingen erbij…',
+      'Ik vergelijk de opties…',
+      'Even de puntjes op de i zetten…',
+      'Duurt iets langer dan normaal, nog heel even…',
+    ],
+    stepsSite: [
+      'Studi denkt na…',
+      'Ik open de website…',
+      'Ik lees wat erop staat…',
+      'Ik zet het voor je op een rij…',
+      'De website is wat traag, nog heel even…',
+    ],
     translating: 'Vertalen…',
     translateError: 'Vertalen lukte niet. Wissel nog eens van taal om het opnieuw te proberen.',
     disclaimer: 'AI kan fouten maken. Check belangrijke info bij de school. Deel geen persoonlijke gegevens.',
     resizeHint: 'Sleep om de grootte aan te passen',
     buttonHint: 'Sleep om te verplaatsen · dubbelklik om terug te zetten',
+    source: 'Bron',
     hintMove: 'Sleep om te verplaatsen',
     hintReset: 'Dubbelklik om terug te zetten',
     reset: 'Zet terug op standaardplek',
@@ -58,11 +74,26 @@ const copy = {
     error: "Oops, I couldn't answer just now. Please try again.",
     busy: 'I am getting too many questions at once 😅 Give me a minute and ask again.',
     thinking: 'Studi is thinking…',
+    steps: [
+      'Studi is thinking…',
+      'Looking up the programs…',
+      'Comparing your options…',
+      'Adding the finishing touches…',
+      'Taking longer than usual, hang on…',
+    ],
+    stepsSite: [
+      'Studi is thinking…',
+      'Opening the website…',
+      'Reading what it says…',
+      'Putting it together for you…',
+      'The website is a bit slow, hang on…',
+    ],
     translating: 'Translating…',
     translateError: "Couldn't translate. Switch language again to retry.",
     disclaimer: 'AI can make mistakes. Check important info with the school. Do not share personal details.',
     resizeHint: 'Drag to resize',
     buttonHint: 'Drag to move · double-click to reset',
+    source: 'Source',
     hintMove: 'Drag to move',
     hintReset: 'Double-click to reset',
     reset: 'Reset position',
@@ -169,7 +200,7 @@ const shuffle = <T,>(list: readonly T[]): T[] => [...list].sort(() => Math.rando
 // Laat de golfanimatie willekeurig bewegen: de gloed en de stippen drijven telkens naar een nieuwe
 // plek, de lichtgolf komt op wisselende momenten, op een andere plek, in een andere vorm en kleur,
 // en de golven in de stippen krijgen telkens nieuwe waarden. Geeft een functie terug die alles stopt.
-export function startWaveRandomness(root: HTMLElement): () => void {
+function startWaveRandomness(root: HTMLElement): () => void {
   let dead = false
   const anims = new Set<Animation>()
   const timers = new Set<number>()
@@ -291,6 +322,108 @@ export function startWaveRandomness(root: HTMLElement): () => void {
   }
 }
 
+// Pagina's waar Studi nooit meeleest (inloggen, instellingen, beheer).
+const NO_READ = /^\/(login|forgot-password|reset-password|settings|admin)(\/|$)/
+const PAGE_TEXT_MAX = 4000
+const CHOSEN =
+  'input[type="radio"]:checked,input[type="checkbox"]:checked,[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"],[data-state="checked"]'
+
+// Leest wat de bezoeker nu op het scherm ziet: de zichtbare tekst van de pagina, de gekozen antwoorden
+// (bijv. in de quiz) en eventueel geselecteerde tekst. Zo werkt het ook als een pagina later wordt aangepast,
+// zonder dat hier iets hoeft te veranderen. Ingevulde velden (zoals wachtwoorden of e-mail) worden NIET gelezen.
+function readScreen(path: string) {
+  if (NO_READ.test(path)) return { pageText: '', selection: '' }
+  const root = document.querySelector('main') ?? document.body
+  const lines: string[] = []
+  let used = 0
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const el = node.parentElement
+      if (!el || !node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT
+      if (el.closest('[data-studi-ignore],script,style,noscript,textarea,input,select,svg,[aria-hidden="true"]')) {
+        return NodeFilter.FILTER_REJECT
+      }
+      if (el.checkVisibility && !el.checkVisibility()) return NodeFilter.FILTER_REJECT
+      return NodeFilter.FILTER_ACCEPT
+    },
+  })
+  for (let n = walker.nextNode(); n && used < PAGE_TEXT_MAX; n = walker.nextNode()) {
+    const t = (n.nodeValue ?? '').replace(/\s+/g, ' ').trim()
+    if (t && t !== lines[lines.length - 1]) {
+      lines.push(t)
+      used += t.length + 1
+    }
+  }
+  const chosen = Array.from(root.querySelectorAll<HTMLElement>(CHOSEN))
+    .filter((el) => !el.closest('[data-studi-ignore]'))
+    .map((el) => (el.closest('label')?.textContent ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 20)
+  const text =
+    lines.join('\n').slice(0, PAGE_TEXT_MAX) + (chosen.length ? `\n\nGekozen of aangevinkt: ${chosen.join(' | ')}` : '')
+  const sel = window.getSelection()
+  const inChat = sel?.anchorNode?.parentElement?.closest('[data-studi-ignore]')
+  return { pageText: text, selection: inChat ? '' : (sel?.toString().trim().slice(0, 500) ?? '') }
+}
+
+// Waar de bezoeker nu is: het pad, de vergelijklijst en wat er op het scherm staat.
+// Gegevens uit de database zoekt de server zelf op.
+function pageContext(path: string | undefined) {
+  const pathname = path ?? window.location.pathname
+  let compareIds: string[] = []
+  try {
+    const stored = JSON.parse(window.localStorage.getItem('program_compare') ?? '[]')
+    if (Array.isArray(stored)) compareIds = stored.filter((id) => typeof id === 'string').slice(0, 3)
+  } catch {
+    // vergelijklijst niet leesbaar: geen probleem
+  }
+  let screen = { pageText: '', selection: '' }
+  try {
+    screen = readScreen(pathname)
+  } catch {
+    // pagina niet leesbaar: Studi gaat gewoon door zonder
+  }
+  return { path: pathname, title: document.title.slice(0, 120), compareIds, ...screen }
+}
+
+// "Studi denkt na": golfjes in de kleuren van de site en een melding die per paar seconden verandert.
+const THINK_AT = [0, 3, 7, 13, 22] // seconden waarop de volgende melding komt
+const THINK_CSS = `
+.studi-think-bar { width: 3px; height: 14px; border-radius: 3px; transform-origin: center;
+  background: linear-gradient(to top, #3da08a, #e8b84b); }
+.studi-think-bar.on { animation: studi-think 1.1s ease-in-out infinite; }
+@keyframes studi-think { 0%, 100% { transform: scaleY(.3); opacity: .5; } 50% { transform: scaleY(1.15); opacity: 1; } }
+.studi-think-text.on { animation: studi-think-in .4s ease-out; }
+@keyframes studi-think-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+`
+
+function Thinking({ steps, animate }: { steps: readonly string[]; animate: boolean }) {
+  const [secs, setSecs] = useState(0)
+  useEffect(() => {
+    const start = Date.now()
+    const id = window.setInterval(() => setSecs((Date.now() - start) / 1000), 500)
+    return () => window.clearInterval(id)
+  }, [])
+  let step = 0
+  THINK_AT.forEach((t, i) => {
+    if (secs >= t && i < steps.length) step = i
+  })
+  const on = animate ? 'on' : ''
+  return (
+    <div className="flex items-center gap-2 text-xs italic text-[#8aab96]" role="status" data-testid="chat-thinking">
+      <style>{THINK_CSS}</style>
+      <span className="flex h-4 items-center gap-[3px]" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className={`studi-think-bar ${on}`} style={{ animationDelay: `${i * 0.12}s` }} />
+        ))}
+      </span>
+      <span key={step} className={`studi-think-text ${on}`}>
+        {steps[step]}
+      </span>
+    </div>
+  )
+}
+
 export function ChatWidget() {
   const { lang } = useLanguage()
   const c = copy[lang]
@@ -299,6 +432,7 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [siteQuestion, setSiteQuestion] = useState(false) // vraagt de bezoeker om een website te lezen?
   const [pos, setPos] = useState<Pos | null>(null)
   const [side, setSide] = useState<Side>('above')
   const [dragging, setDragging] = useState(false)
@@ -587,6 +721,7 @@ export function ChatWidget() {
     setMessages(next)
     setInput('')
     setLoading(true)
+    setSiteQuestion(/https?:\/\/|www\.|website|webpagina|\bsite\b|\blink\b/i.test(content))
     setTyping(null)
     stick.current = true
     try {
@@ -596,15 +731,19 @@ export function ChatWidget() {
         body: JSON.stringify({
           messages: next.map((m) => ({ role: m.role, content: textOf(m, lang) })),
           lang,
+          context: pageContext(router?.state.location.pathname),
         }),
       })
-      if (res.status === 429) {
+      if (res.status === 429 || res.status === 503) {
         notice('busy')
         return
       }
       const data = await res.json()
       if (!res.ok || !data.reply) throw new Error(data.error ?? 'error')
-      answer({ content: data.reply, lang })
+      const sources = Array.isArray(data.sources)
+        ? data.sources.filter((u: unknown): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 3)
+        : undefined
+      answer({ content: data.reply, lang, sources })
       if (!reduceMotion) setTyping({ i: next.length, n: 1 })
     } catch {
       notice('error')
@@ -672,7 +811,7 @@ export function ChatWidget() {
           style={panelStyle}
           role="dialog"
           aria-label={c.title}
-          data-testid="chat-panel"
+          data-studi-ignore="" data-testid="chat-panel"
           data-flipping={flipping ? 'true' : 'false'}
           data-side={side}
         >
@@ -739,9 +878,11 @@ export function ChatWidget() {
                 key={m.id}
                 role={m.role}
                 text={typing?.i === i ? wordsOf(textOf(m, lang)).slice(0, typing.n).join('') : textOf(m, lang)}
+                sources={typing?.i === i ? undefined : m.sources}
+                sourceLabel={c.source}
               />
             ))}
-            {loading && <p className="text-xs italic text-[#8aab96]">{c.thinking}</p>}
+            {loading && <Thinking steps={siteQuestion ? c.stepsSite : c.steps} animate={!reduceMotion} />}
             {translating > 0 && <p className="text-xs italic text-[#8aab96]">{c.translating}</p>}
             {translateFailed && !translating && <p className="text-xs italic text-[#8aab96]">{c.translateError}</p>}
             <div ref={bottomRef} />
@@ -785,7 +926,7 @@ export function ChatWidget() {
       )}
 
       <button
-        data-testid="chat-button"
+        data-studi-ignore="" data-testid="chat-button"
         onPointerDown={startDrag}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -855,7 +996,7 @@ function wordsOf(text: string): string[] {
   return text.match(/\S+\s*/g) ?? []
 }
 
-function Bubble({ role, text }: { role: Msg['role']; text: string }) {
+function Bubble({ role, text, sources, sourceLabel }: { role: Msg['role']; text: string; sources?: string[]; sourceLabel?: string }) {
   const mine = role === 'user'
   return (
     <div className={mine ? 'flex justify-end' : 'flex justify-start'}>
@@ -867,7 +1008,31 @@ function Bubble({ role, text }: { role: Msg['role']; text: string }) {
         }
       >
         {text}
+        {!mine && sources && sources.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/10 pt-2 text-xs text-[#8aab96]">
+            <span>{sourceLabel}:</span>
+            {sources.map((u) => (
+              <a
+                key={u}
+                href={u}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#e8b84b] underline decoration-[#e8b84b]/40 underline-offset-2 hover:decoration-[#e8b84b]"
+              >
+                {hostOf(u)}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
+}
+
+function hostOf(u: string) {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '')
+  } catch {
+    return u
+  }
 }

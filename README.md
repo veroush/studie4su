@@ -1,34 +1,18 @@
 # Studie4SU
 
-Studie4SU is a web platform for students in Suriname to explore higher-education options, compare study programs, view open house events, and take a study-choice quiz that recommends programs based on their interests and profile.
+Studie4SU is een website voor leerlingen en studenten in Suriname om studies te ontdekken, opleidingen te vergelijken, open dagen te bekijken en een studiekeuzequiz te doen. Studi, de AI-studiekeuzemaatje, beantwoordt vragen over opleidingen en scholen.
 
-The project combines a static multi-page frontend with an Express API and a Prisma/MySQL database. It also includes an admin area for managing schools, programs, quiz content, open houses, users, platform settings, and quiz statistics.
+## Functies
 
-## Features
+- Scholen en opleidingen bekijken, met detailpagina's.
+- Studiekeuzequiz met aanbevolen opleidingen.
+- Opleidingen vergelijken.
+- Favorieten opslaan (scholen, opleidingen, open dagen).
+- Open dagen bekijken en je aanmelden als je ingelogd bent.
+- Registreren, inloggen en wachtwoord vergeten.
+- Studi, de AI-chat (Gemini), in het Nederlands en Engels.
+- Adminpagina's voor scholen, opleidingen, quiz, open dagen, gebruikers en statistieken.
 
-- Browse schools and view school detail pages with linked study programs.
-- Browse study programs and open detailed program pages.
-- Take a study-choice quiz and receive stored recommendations.
-- Compare programs on a dedicated comparison page.
-- Save favorite schools, programs, and open houses.
-- Register and log in with JWT-based authentication.
-- Request password reset emails and complete password resets.
-- Browse upcoming open houses and register for events when logged in.
-- View an About page whose content can be managed from admin settings.
-- Access an admin dashboard to manage:
-  - schools
-  - programs
-  - quiz questions and answers
-  - open houses
-  - users
-  - platform settings
-  - quiz result statistics
-
-
-## IMPORTANT NOTE:
-Unfortunately, our online database has since been shut down, which means some features are no longer functional and certain pages can no longer be accessed. The screenshots below only display the pages and features that are still available. As a result, some parts of the application cannot be demonstrated anymore.
-
-We appreciate your understanding.
 ## Screenshots
 
 <img width="1916" height="908" alt="Studie4SU-registrationpage" src="https://github.com/user-attachments/assets/49eff884-6fec-40f6-9b56-de18fe335c55" />
@@ -39,158 +23,161 @@ We appreciate your understanding.
 <img width="1905" height="912" alt="Studie4SU-opendagenpage" src="https://github.com/user-attachments/assets/1ffbbc8e-d043-453c-aba0-21e6f487dd2e" />
 <img width="1896" height="5950" alt="Studie4SU-aboutpage" src="https://github.com/user-attachments/assets/125a1fbf-1e63-48f1-acc3-e7e49d98bcd1" />
 
+## Techniek
 
-## Tech Stack
+- TanStack Start (React 19) met Tailwind CSS
+- Hono voor de API (`web/src/server`)
+- Prisma met PostgreSQL
+- Better Auth voor inloggen
+- Google Gemini voor Studi
 
-**Backend**
-- Node.js
-- Express
-- Prisma ORM
-- MySQL
-- JWT authentication
-- bcrypt for password hashing
-- Nodemailer for password reset email delivery
+## Zelf starten (tutorial voor klasgenoten)
 
-**Frontend**
-- HTML
-- CSS
-- Vanilla JavaScript
+Alles gebeurt in de map `web`. Je hebt geen Docker nodig.
 
-**Development tools**
-- Nodemon
+### 1. Wat je nodig hebt
 
-## Installation
+| Programma | Waarvoor | Downloaden |
+|---|---|---|
+| Git | code ophalen | https://git-scm.com |
+| Node.js 22 (LTS) | de site draaien | https://nodejs.org |
+| pnpm | pakketten installeren | na Node.js: `corepack enable` (of `npm install -g pnpm`) |
+| PostgreSQL | de database | https://www.postgresql.org/download of een gratis online database, zie stap 4 |
 
-### Prerequisites
+Controleer of het werkt: `node -v` moet 22 of hoger zijn en `pnpm -v` moet een versienummer laten zien.
 
-- Node.js and npm
-- A MySQL database
+### 2. De branch ophalen
 
-### 1. Clone the repository
+Nog niet eerder gedownload:
 
 ```bash
-git clone https://github.com/Veroush/studie4su.git
+git clone https://github.com/veroush/studie4su.git
 cd studie4su
+git checkout AI
 ```
 
-### 2. Install dependencies
+Al eerder gedownload en je wilt de nieuwste versie:
 
 ```bash
-npm install
+git fetch
+git checkout AI
+git pull
 ```
 
-### 3. Create a `.env` file
-
-Create a `.env` file in the project root and configure the variables used by the app:
-
-```env
-PORT=3000
-DATABASE_URL="mysql://USER:PASSWORD@HOST:3306/DATABASE"
-JWT_SECRET="your_jwt_secret"
-APP_URL="http://localhost:3000"
-
-SMTP_HOST="your_smtp_host"
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER="your_smtp_user"
-SMTP_PASS="your_smtp_password"
-SMTP_FROM="studiesu <no-reply@example.com>"
-```
-
-### 4. Set up the database
-
-Generate the Prisma client, apply migrations, and optionally seed the database:
+Ga daarna naar de map `web`:
 
 ```bash
-npx prisma generate
-npx prisma migrate deploy
-npx prisma db seed
+cd web
 ```
 
-If you are developing locally and want to create/update the schema interactively, you can use `npx prisma migrate dev` instead of `npx prisma migrate deploy`.
+### 3. Je eigen `.env.local` maken
 
-### 5. Start the development server
+In dit bestand staan jouw wachtwoorden en keys. Het staat in `.gitignore`, dus Git neemt het nooit mee. Maak het **voordat** je pnpm install doet, want de installatie leest dit bestand.
 
 ```bash
-npm run dev
+# Windows (CMD of PowerShell)
+copy .env.example .env.local
+
+# Mac / Linux
+cp .env.example .env.local
 ```
 
-The app runs on `http://localhost:3000` by default.
+Open `.env.local` en vul in:
 
-## Usage
+- `DATABASE_URL`: zie stap 4.
+- `BETTER_AUTH_SECRET`: een lange willekeurige tekst. Maak er een met:
+  ```bash
+  node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  ```
+- `GEMINI_API_KEY` (alleen voor Studi): maak gratis een key op https://aistudio.google.com/apikey. Laat je dit leeg, dan werkt de rest van de site gewoon.
 
-After starting the server, the frontend pages are served from the `public/` directory.
+De andere regels kun je zo laten.
 
-### Main pages
+### 4. De database
 
-- `/` - home page
-- `/schools.html` - school directory
-- `/school-detail.html` - school detail page
-- `/program-detail.html` - program detail page
-- `/program-compare.html` - program comparison page
-- `/quiz.html` - study-choice quiz
-- `/open-houses.html` - open house overview
-- `/favorites.html` - saved favorites
-- `/about.html` - about page
-- `/login.html` - login and registration entry point
-- `/forgot-password.html` and `/reset-password.html` - password recovery flow
-- `/settings.html` - user settings page
+Kies een van de twee opties.
 
-### Admin pages
+**Optie A: PostgreSQL op je eigen computer**
 
-Admin-facing screens are available as static pages such as:
+1. Installeer PostgreSQL en onthoud het wachtwoord dat je voor de gebruiker `postgres` instelt.
+2. Maak een lege database met de naam `studie4su`, in pgAdmin (rechtermuisknop op Databases, Create) of zo:
+   ```bash
+   psql -U postgres -c "CREATE DATABASE studie4su;"
+   ```
+3. Zet in `.env.local`:
+   ```
+   DATABASE_URL="postgresql://postgres:JOUW_WACHTWOORD@localhost:5432/studie4su?schema=public"
+   ```
 
-- `/admin-dashboard.html`
-- `/admin-schools.html`
-- `/admin-programs.html`
-- `/admin-quiz.html`
-- `/admin-openhouses.html`
-- `/admin-users.html`
-- `/admin-settings.html`
-- `/admin-statistics.html`
+**Optie B: gratis online database (Neon)**
 
-The corresponding API routes are protected with JWT authentication, and admin-only routes also require the authenticated user to have the `admin` role.
+1. Maak een account op https://neon.tech en maak een project.
+2. Kopieer de connection string en plak die als `DATABASE_URL` in `.env.local`.
 
-### API overview
+### 5. Installeren en de database vullen
 
-The Express app exposes route groups for:
+```bash
+pnpm install
+pnpm db:deploy
+pnpm db:seed
+```
 
-- `/auth` - registration, login, password reset flow
-- `/api/quiz` - quiz recommendation and quiz result submission
-- `/schools` - public school data
-- `/programs` - public study program data
-- `/openhouses` - public open house data and event registration
-- `/favorites` - favorite schools, programs, and open houses
-- `/admin` - admin CRUD and reporting routes
-- `/admin/settings` - admin platform settings
-- `/api/about` - public about-page content from admin settings
+- `pnpm db:deploy` maakt de tabellen aan.
+- `pnpm db:seed` zet scholen, opleidingen, quizvragen en open dagen erin.
 
-## Project Structure
+### 6. Starten
+
+```bash
+pnpm dev
+```
+
+Open http://localhost:3000.
+
+### 7. Admin worden (optioneel)
+
+1. Maak een account op de site (registreren).
+2. Voer `pnpm db:studio` uit. Het browservenster dat opent laat je de database bekijken en aanpassen.
+3. Open de tabel `User` en verander bij jouw account `role` van `student` in `admin`.
+4. Log opnieuw in.
+
+## Handige commando's (in `web`)
+
+| Commando | Wat het doet |
+|---|---|
+| `pnpm dev` | site starten op http://localhost:3000 |
+| `pnpm test` | tests draaien |
+| `pnpm build` | productiebuild maken |
+| `pnpm db:studio` | database bekijken in de browser |
+| `pnpm db:seed` | voorbeeldgegevens opnieuw laden |
+
+## Problemen oplossen
+
+| Melding of probleem | Oplossing |
+|---|---|
+| `pnpm install` geeft `DATABASE_URL` niet gevonden | `.env.local` ontbreekt of staat niet in `web`: doe stap 3 en probeer opnieuw. |
+| `password authentication failed` | Het wachtwoord in `DATABASE_URL` klopt niet met dat van PostgreSQL. |
+| `database "studie4su" does not exist` | Je hebt de lege database nog niet gemaakt (stap 4A). |
+| Poort 3000 is bezet | Sluit het andere programma dat poort 3000 gebruikt. |
+| Studi geeft geen antwoord | Controleer `GEMINI_API_KEY`. Staat die goed, dan is Google soms even druk: wacht een minuut en probeer opnieuw. |
+
+## Veilig werken met Git
+
+- Zet nooit wachtwoorden of keys in een bestand dat je commit. Alleen `.env.local` is daarvoor bedoeld, en dat bestand wordt genegeerd.
+- Voor je pusht: kijk met `git status` of er geen `.env.local` of `.env` tussen staat.
+- Heb je per ongeluk toch een key of wachtwoord gepusht? Haal het niet alleen uit de code weg, maar vervang de key of het wachtwoord, want de oude staat nog in de geschiedenis.
+
+## Projectmap
 
 ```text
 studie4su/
-├── controllers/        # Auth, favorites, open house, and admin settings handlers
-├── middleware/         # JWT auth and admin access middleware
-├── prisma/             # Prisma schema, migrations, and seed script
-├── public/             # Static frontend pages, CSS, JavaScript, and images
-├── routes/             # Express route modules for public and admin APIs
-├── src/                # App bootstrap, Express setup, shared constants
-├── package.json        # Dependencies and npm scripts
-└── README.md
+├── docs/            # documentatie
+└── web/
+    ├── prisma/      # databaseschema, migraties en seed
+    ├── public/      # afbeeldingen en andere vaste bestanden
+    ├── src/
+    │   ├── components/   # onderdelen van de pagina's (ook de Studi-chat)
+    │   ├── routes/       # de pagina's
+    │   ├── server/       # API (Hono): scholen, opleidingen, quiz, AI, admin
+    │   └── lib/          # hulpfuncties (inloggen, taal, e-mail)
+    └── .env.example      # voorbeeld van .env.local
 ```
-
-## UI Description
-
-Studie4SU is a multi-page website rather than a single-page app. The public side includes a landing page, school and program browsing pages, a quiz flow, open house listings, favorites, and an about page. The admin side provides dedicated management pages for content and reporting. Styling and page behavior are implemented with page-specific CSS and vanilla JavaScript files inside `public/css` and `public/js`.
-
-## Future Improvements
-
-- Add automated tests for API routes and frontend behavior.
-- Add a production-ready build and deployment guide.
-- Consolidate route/controller organization where overlapping open house logic exists.
-- Remove unused dependencies or document future integrations if they are kept.
-
-## Notes
-
-- The current `npm test` script is a placeholder and does not run a real test suite.
-- The app depends on a configured database and environment variables before most pages and API routes will work correctly.

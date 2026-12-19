@@ -3,12 +3,19 @@ import { Link } from '@tanstack/react-router'
 import { useRouteContext } from '@tanstack/react-router'
 import { ProfileDropdown } from './profile-dropdown'
 import { MobileNav } from './mobile-nav'
+import { LangToggle } from './lang-toggle'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 export function Navbar() {
   const { session } = useRouteContext({ from: '__root__' })
-  const { lang, toggleLang, t } = useLanguage()
+  const { t } = useLanguage()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  // Per-link fill: a circle grows from the middle of the text to the cell edges
+  // ('in'); on exit a hole opens in the middle and widens to the edges ('out').
+  const [fillState, setFillState] = useState<Record<string, 'idle' | 'in' | 'out'>>({})
+  const setFill = (to: string, v: 'idle' | 'in' | 'out') =>
+    setFillState((p) => (p[to] === v ? p : { ...p, [to]: v }))
 
   const NAV_LINKS = [
     { to: '/schools', label: t('nav.schools') },
@@ -24,28 +31,46 @@ export function Navbar() {
           Studie<span className="text-white">4SU</span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-4 absolute left-1/2 -translate-x-1/2">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className="px-3.5 py-2 rounded-lg text-sm font-medium text-white/75 hover:text-[var(--gold)] hover:bg-white/8 transition-colors"
-              activeProps={{ className: 'text-[var(--gold)]' }}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav className="hidden md:flex items-stretch gap-1.5 absolute left-1/2 -translate-x-1/2 h-11">
+          {NAV_LINKS.map((link) => {
+            const state = fillState[link.to] ?? 'idle'
+            const isIn = state === 'in'
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                data-fill={state}
+                onMouseEnter={() => setFill(link.to, 'in')}
+                onMouseLeave={() => setFill(link.to, 'out')}
+                onFocus={() => setFill(link.to, 'in')}
+                onBlur={() => setFill(link.to, 'out')}
+                className={`nav-cell relative flex items-center overflow-hidden rounded-xl px-5 text-sm font-medium transition-colors duration-700 motion-reduce:transition-none ${
+                  isIn
+                    ? 'text-[var(--bg-dark)]'
+                    : 'text-white/75 data-[status=active]:text-[var(--gold)]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="nav-fill"
+                  onAnimationEnd={(e) => {
+                    if (e.animationName === 'nav-out') setFill(link.to, 'idle')
+                  }}
+                />
+                <span
+                  className={`relative z-10 inline-block transition-transform duration-700 ease-out motion-reduce:transition-none ${
+                    isIn ? 'scale-125 font-semibold' : 'scale-100'
+                  }`}
+                >
+                  {link.label}
+                </span>
+              </Link>
+            )
+          })}
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={toggleLang}
-            aria-label={t('nav.toggleLanguage')}
-            className="border border-white/25 text-white/75 hover:border-[var(--gold)] hover:text-[var(--gold)] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors"
-          >
-            {lang.toUpperCase()}
-          </button>
+          <LangToggle />
 
           {session?.user ? (
             <ProfileDropdown user={session.user} />

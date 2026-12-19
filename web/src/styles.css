@@ -248,3 +248,73 @@ html::-webkit-scrollbar {
   .fi-layer[data-layer="1"],
   .fi-layer[data-layer="2"] { display: none; }
 }
+
+/* ── Navbar link fill: a circle grows from the middle of the text out to the
+   rounded edges of its cell; on exit a hole opens in the middle and widens
+   to the edges. ──────────────────────────────────────────────────────── */
+@property --nav-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.nav-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--fill, var(--gold));
+  pointer-events: none;
+  clip-path: circle(0px at 50% 50%);
+}
+
+.nav-cell[data-fill='in'] .nav-fill {
+  animation: nav-in 1000ms cubic-bezier(.25,.7,.25,1) forwards;
+}
+.nav-cell[data-fill='out'] .nav-fill {
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--nav-r), #000 calc(var(--nav-r) + 1px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--nav-r), #000 calc(var(--nav-r) + 1px));
+  animation: nav-out 900ms cubic-bezier(.45,0,.3,1) forwards;
+}
+
+@keyframes nav-in {
+  from { clip-path: circle(0px at 50% 50%); }
+  to   { clip-path: circle(130px at 50% 50%); }
+}
+@keyframes nav-out {
+  from { clip-path: circle(130px at 50% 50%); --nav-r: 0px; }
+  to   { clip-path: circle(130px at 50% 50%); --nav-r: 130px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-cell[data-fill] .nav-fill { animation-duration: 1ms !important; }
+}
+
+
+/* ── Language button: gold fill sweeps across while the label swaps ────── */
+.lang-sweep {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  color: var(--bg-dark);
+  pointer-events: none;
+  clip-path: inset(0 100% 0 0);
+}
+.lang-sweep[data-dir='ltr'] { animation: lang-sweep-ltr 800ms cubic-bezier(.65,0,.35,1) forwards; }
+.lang-sweep[data-dir='rtl'] { animation: lang-sweep-rtl 800ms cubic-bezier(.65,0,.35,1) forwards; }
+
+@keyframes lang-sweep-ltr {
+  from { clip-path: inset(0 100% 0 0); }
+  50%  { clip-path: inset(0 0 0 0); }
+  to   { clip-path: inset(0 0 0 100%); }
+}
+@keyframes lang-sweep-rtl {
+  from { clip-path: inset(0 0 0 100%); }
+  50%  { clip-path: inset(0 0 0 0); }
+  to   { clip-path: inset(0 100% 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-sweep { animation-duration: 1ms !important; }
+}

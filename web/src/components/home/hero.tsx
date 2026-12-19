@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { FillLink } from '@/components/common/fill-link'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 interface HeroStat {
@@ -34,21 +34,26 @@ export function Hero({ stats }: HeroProps) {
         </p>
 
         <div className="inline-block relative mb-5">
-          <Link
+          <FillLink
             to="/quiz"
-            className="relative z-10 inline-flex items-center gap-2 bg-gradient-to-br from-[#e8b84b] to-[#c9952a] text-[#0d2b1f] text-sm font-semibold px-7 py-3.5 rounded-full shadow-[0_4px_24px_rgba(232,184,75,0.3)] hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(232,184,75,0.5)] transition-all"
+            fillColor="#f7d98a"
+            textScale={1.08}
+            className="relative z-10 gap-2 bg-gradient-to-br from-[#e8b84b] to-[#c9952a] text-[#0d2b1f] text-sm font-semibold px-7 py-3.5 rounded-full shadow-[0_4px_24px_rgba(232,184,75,0.3)] hover:-translate-y-0.5 hover:shadow-[0_8px_32px_rgba(232,184,75,0.5)]"
           >
             {t('home.ctaQuiz')}
-          </Link>
+          </FillLink>
         </div>
 
         <div className="flex items-center justify-center gap-3 flex-wrap">
-          <Link
+          <FillLink
             to="/schools"
-            className="inline-flex items-center gap-1.5 border-[1.5px] border-white/15 text-[#f0ebe0] text-[13px] font-medium px-5 py-2.5 rounded-full hover:border-white/35 hover:bg-white/4 hover:-translate-y-0.5 transition-all"
+            fillColor="#faf6ee"
+            textScale={1.08}
+            activeTextClassName="text-black!"
+            className="gap-1.5 border-[1.5px] border-white/15 text-[#f0ebe0] text-[13px] font-medium px-5 py-2.5 rounded-full hover:border-white/35 hover:-translate-y-0.5"
           >
             {t('home.ctaSchools')}
-          </Link>
+          </FillLink>
         </div>
 
         <div className="flex justify-center gap-10 mt-16 flex-wrap">
