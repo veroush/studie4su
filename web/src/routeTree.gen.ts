@@ -30,6 +30,8 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as OpenHousesIndexRouteImport } from './routes/open-houses/index'
 import { Route as ProgramCompareIndexRouteImport } from './routes/program-compare/index'
 import { Route as QuizIndexRouteImport } from './routes/quiz/index'
+import { Route as QuizAiRouteImport } from './routes/quiz/ai'
+import { Route as QuizTraditionalRouteImport } from './routes/quiz/traditional'
 import { Route as SchoolsIndexRouteImport } from './routes/schools/index'
 import { Route as ProgramsProgramIdIndexRouteImport } from './routes/programs/$programId/index'
 import { Route as SchoolsSchoolIdIndexRouteImport } from './routes/schools/$schoolId/index'
@@ -139,6 +141,16 @@ const QuizIndexRoute = QuizIndexRouteImport.update({
   path: '/quiz/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuizAiRoute = QuizAiRouteImport.update({
+  id: '/quiz/ai',
+  path: '/quiz/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizTraditionalRoute = QuizTraditionalRouteImport.update({
+  id: '/quiz/traditional',
+  path: '/quiz/traditional',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SchoolsIndexRoute = SchoolsIndexRouteImport.update({
   id: '/schools/',
   path: '/schools/',
@@ -173,6 +185,8 @@ export interface FileRoutesByFullPath {
   '/admin/students': typeof AdminStudentsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/$': typeof ApiSplatRoute
+  '/quiz/ai': typeof QuizAiRoute
+  '/quiz/traditional': typeof QuizTraditionalRoute
   '/about/': typeof AboutIndexRoute
   '/open-houses/': typeof OpenHousesIndexRoute
   '/program-compare/': typeof ProgramCompareIndexRoute
@@ -199,6 +213,8 @@ export interface FileRoutesByTo {
   '/admin/students': typeof AdminStudentsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/$': typeof ApiSplatRoute
+  '/quiz/ai': typeof QuizAiRoute
+  '/quiz/traditional': typeof QuizTraditionalRoute
   '/about': typeof AboutIndexRoute
   '/open-houses': typeof OpenHousesIndexRoute
   '/program-compare': typeof ProgramCompareIndexRoute
@@ -226,6 +242,8 @@ export interface FileRoutesById {
   '/admin/students': typeof AdminStudentsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/$': typeof ApiSplatRoute
+  '/quiz/ai': typeof QuizAiRoute
+  '/quiz/traditional': typeof QuizTraditionalRoute
   '/about/': typeof AboutIndexRoute
   '/open-houses/': typeof OpenHousesIndexRoute
   '/program-compare/': typeof ProgramCompareIndexRoute
@@ -254,6 +272,8 @@ export interface FileRouteTypes {
     | '/admin/students'
     | '/admin/users'
     | '/api/$'
+    | '/quiz/ai'
+    | '/quiz/traditional'
     | '/about/'
     | '/open-houses/'
     | '/program-compare/'
@@ -280,6 +300,8 @@ export interface FileRouteTypes {
     | '/admin/students'
     | '/admin/users'
     | '/api/$'
+    | '/quiz/ai'
+    | '/quiz/traditional'
     | '/about'
     | '/open-houses'
     | '/program-compare'
@@ -306,6 +328,8 @@ export interface FileRouteTypes {
     | '/admin/students'
     | '/admin/users'
     | '/api/$'
+    | '/quiz/ai'
+    | '/quiz/traditional'
     | '/about/'
     | '/open-houses/'
     | '/program-compare/'
@@ -324,6 +348,8 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  QuizAiRoute: typeof QuizAiRoute
+  QuizTraditionalRoute: typeof QuizTraditionalRoute
   AboutIndexRoute: typeof AboutIndexRoute
   OpenHousesIndexRoute: typeof OpenHousesIndexRoute
   ProgramCompareIndexRoute: typeof ProgramCompareIndexRoute
@@ -482,6 +508,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quiz/ai': {
+      id: '/quiz/ai'
+      path: '/quiz/ai'
+      fullPath: '/quiz/ai'
+      preLoaderRoute: typeof QuizAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz/traditional': {
+      id: '/quiz/traditional'
+      path: '/quiz/traditional'
+      fullPath: '/quiz/traditional'
+      preLoaderRoute: typeof QuizTraditionalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schools/': {
       id: '/schools/'
       path: '/schools'
@@ -543,6 +583,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   ApiSplatRoute: ApiSplatRoute,
+  QuizAiRoute: QuizAiRoute,
+  QuizTraditionalRoute: QuizTraditionalRoute,
   AboutIndexRoute: AboutIndexRoute,
   OpenHousesIndexRoute: OpenHousesIndexRoute,
   ProgramCompareIndexRoute: ProgramCompareIndexRoute,
