@@ -13,3 +13,6 @@ __unconfig*
 todos.json
 .env.*
 !.env.example
+.neon
+
+.vercel

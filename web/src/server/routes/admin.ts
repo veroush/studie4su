@@ -152,9 +152,9 @@ adminRoutes.get("/schools/:id", async (c) => {
 
 adminRoutes.post("/schools", async (c) => {
 	try {
-		const { name, shortName, type, website, location, imageUrl } = await readJsonBody<Record<string, string | undefined>>(c);
+		const { name, shortName, type, website, location, imageUrl, description, descriptionEn, email, phone, facebookUrl, instagramUrl, linkedinUrl, youtubeUrl } = await readJsonBody<Record<string, string | undefined>>(c);
 		if (!name || !type) return c.json({ error: "name and type are required" }, 400);
-		const school = await db.school.create({ data: { name, shortName: shortName || null, type, website: website || null, location: location || null, imageUrl: imageUrl || null } });
+		const school = await db.school.create({ data: { name, shortName: shortName || null, type, website: website || null, location: location || null, imageUrl: imageUrl || null, description: description || null, descriptionEn: descriptionEn || null, email: email || null, phone: phone || null, facebookUrl: facebookUrl || null, instagramUrl: instagramUrl || null, linkedinUrl: linkedinUrl || null, youtubeUrl: youtubeUrl || null } });
 		return c.json(school, 201);
 	} catch (error) {
 		console.error(error);
@@ -164,10 +164,10 @@ adminRoutes.post("/schools", async (c) => {
 
 adminRoutes.put("/schools/:id", async (c) => {
 	try {
-		const { name, shortName, type, website, location, imageUrl } = await readJsonBody<Record<string, string | undefined>>(c);
+		const { name, shortName, type, website, location, imageUrl, description, descriptionEn, email, phone, facebookUrl, instagramUrl, linkedinUrl, youtubeUrl } = await readJsonBody<Record<string, string | undefined>>(c);
 		const existing = await db.school.findUnique({ where: { id: c.req.param("id") } });
 		if (!existing) return c.json({ error: "School not found" }, 404);
-		const updated = await db.school.update({ where: { id: c.req.param("id") }, data: { ...(name !== undefined && { name }), ...(shortName !== undefined && { shortName }), ...(type !== undefined && { type }), ...(website !== undefined && { website }), ...(location !== undefined && { location }), ...(imageUrl !== undefined && { imageUrl }) } });
+		const updated = await db.school.update({ where: { id: c.req.param("id") }, data: { ...(name !== undefined && { name }), ...(shortName !== undefined && { shortName }), ...(type !== undefined && { type }), ...(website !== undefined && { website }), ...(location !== undefined && { location }), ...(imageUrl !== undefined && { imageUrl }), ...(description !== undefined && { description }), ...(descriptionEn !== undefined && { descriptionEn }), ...(email !== undefined && { email }), ...(phone !== undefined && { phone }), ...(facebookUrl !== undefined && { facebookUrl }), ...(instagramUrl !== undefined && { instagramUrl }), ...(linkedinUrl !== undefined && { linkedinUrl }), ...(youtubeUrl !== undefined && { youtubeUrl }) } });
 		return c.json(updated);
 	} catch (error) {
 		console.error(error);
@@ -211,11 +211,11 @@ adminRoutes.get("/programs/:id", async (c) => {
 adminRoutes.post("/programs", async (c) => {
 	try {
 		const body = await readJsonBody<Record<string, string | undefined>>(c);
-		const { name, description, cluster, duration, levelRequired, tuitionCost, careers, schoolId } = body;
+		const { name, description, cluster, duration, levelRequired, tuitionCost, careers, schoolId, descriptionEn, careersEn } = body;
 		if (!name || !cluster || !schoolId) return c.json({ error: "name, cluster, and schoolId are required" }, 400);
 		const school = await db.school.findUnique({ where: { id: schoolId } });
 		if (!school) return c.json({ error: `School with id "${schoolId}" not found` }, 404);
-		const program = await db.studyProgram.create({ data: { name, description: description || null, cluster, duration: duration || null, levelRequired: levelRequired || null, tuitionCost: tuitionCost || null, careers: careers || null, schoolId }, include: { school: true } });
+		const program = await db.studyProgram.create({ data: { name, description: description || null, cluster, duration: duration || null, levelRequired: levelRequired || null, tuitionCost: tuitionCost || null, careers: careers || null, descriptionEn: descriptionEn || null, careersEn: careersEn || null, schoolId }, include: { school: true } });
 		return c.json(program, 201);
 	} catch (error) {
 		console.error(error);
@@ -226,14 +226,14 @@ adminRoutes.post("/programs", async (c) => {
 adminRoutes.put("/programs/:id", async (c) => {
 	try {
 		const body = await readJsonBody<Record<string, string | undefined>>(c);
-		const { name, description, cluster, duration, levelRequired, tuitionCost, careers, schoolId } = body;
+		const { name, description, cluster, duration, levelRequired, tuitionCost, careers, schoolId, descriptionEn, careersEn } = body;
 		const existing = await db.studyProgram.findUnique({ where: { id: c.req.param("id") } });
 		if (!existing) return c.json({ error: "Program not found" }, 404);
 		if (schoolId) {
 			const school = await db.school.findUnique({ where: { id: schoolId } });
 			if (!school) return c.json({ error: `School with id "${schoolId}" not found` }, 404);
 		}
-		const updated = await db.studyProgram.update({ where: { id: c.req.param("id") }, data: { ...(name !== undefined && { name }), ...(description !== undefined && { description }), ...(cluster !== undefined && { cluster }), ...(duration !== undefined && { duration }), ...(levelRequired !== undefined && { levelRequired }), ...(tuitionCost !== undefined && { tuitionCost }), ...(careers !== undefined && { careers }), ...(schoolId !== undefined && { schoolId }) }, include: { school: true } });
+		const updated = await db.studyProgram.update({ where: { id: c.req.param("id") }, data: { ...(name !== undefined && { name }), ...(description !== undefined && { description }), ...(cluster !== undefined && { cluster }), ...(duration !== undefined && { duration }), ...(levelRequired !== undefined && { levelRequired }), ...(tuitionCost !== undefined && { tuitionCost }), ...(careers !== undefined && { careers }), ...(descriptionEn !== undefined && { descriptionEn }), ...(careersEn !== undefined && { careersEn }), ...(schoolId !== undefined && { schoolId }) }, include: { school: true } });
 		return c.json(updated);
 	} catch (error) {
 		console.error(error);

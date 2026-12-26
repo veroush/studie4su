@@ -100,6 +100,14 @@ model School {
   website    String?
   location   String?
   imageUrl   String?
+  description   String?       @db.Text
+  descriptionEn String?       @db.Text
+  email         String?
+  phone         String?
+  facebookUrl   String?
+  instagramUrl  String?
+  linkedinUrl   String?
+  youtubeUrl    String?
   createdAt  DateTime         @default(now())
   openHouses OpenHouse[]
   programs   StudyProgram[]
@@ -110,11 +118,13 @@ model StudyProgram {
   id            String            @id @default(cuid())
   name          String
   description   String?           @db.Text
+  descriptionEn String?           @db.Text
   cluster       String
   duration      String?
   levelRequired String?           @db.Text
   tuitionCost   String?
   careers       String?           @db.Text
+  careersEn     String?           @db.Text
   createdAt     DateTime          @default(now())
   schoolId      String
   quizResults   QuizResult[]

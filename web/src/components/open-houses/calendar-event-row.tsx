@@ -11,6 +11,7 @@ interface CalendarEventRowProps {
     isOnline: boolean
     location?: string | null
     description?: string | null
+    descriptionEn?: string | null
     school?: string
   }
   isFavorited?: boolean
@@ -29,6 +30,7 @@ export function CalendarEventRow({
   const { lang, t } = useLanguage()
   const monthsShort = translations[lang].openHouses.monthsShort
   const date = new Date(event.date)
+  const description = lang === 'en' ? event.descriptionEn || event.description : event.description
   const timeLabel = date.toLocaleTimeString(lang === 'en' ? 'en-US' : 'nl-NL', { hour: '2-digit', minute: '2-digit' })
 
   return (
@@ -55,8 +57,8 @@ export function CalendarEventRow({
           <span className="flex items-center gap-1.5"><MapPin size={14} className="flex-shrink-0" /> {event.isOnline ? t('openHouses.online') : event.location}</span>
         </div>
 
-        {event.description && (
-          <p className="mb-3 text-sm leading-relaxed text-[#4b5563]">{event.description}</p>
+        {description && (
+          <p className="mb-3 text-sm leading-relaxed text-[#4b5563]">{description}</p>
         )}
 
         {onRegisterToggle && (

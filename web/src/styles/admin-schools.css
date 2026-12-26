@@ -11,3 +11,10 @@
 .website-link { color: var(--admin-green-600); text-decoration: none; font-size: var(--admin-text-xs); word-break: break-all; }
 .website-link:hover { color: var(--admin-green-700); text-decoration: underline; }
 .no-website { color: var(--admin-gray-300); font-size: var(--admin-text-xs); }
+
+/* Omschrijvingen gebruiken de volle breedte (zelfde regel als bij Programs en Open Houses). */
+.form-group-full { grid-column: 1 / -1; }
+
+@media (max-width: 768px) {
+  .form-group-full { grid-column: 1; }
+}

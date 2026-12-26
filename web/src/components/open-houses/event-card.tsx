@@ -12,6 +12,7 @@ interface EventCardProps {
     isOnline: boolean
     school?: string
     description?: string | null
+    descriptionEn?: string | null
   }
   variant?: 'preview' | 'list'
   isFavorited?: boolean
@@ -109,7 +110,7 @@ export function EventCard({
 
       <div className="bg-white p-6">
         <p className="mb-6 text-base leading-relaxed text-[#4b5563]">
-          {event.description ||
+          {(lang === 'en' ? event.descriptionEn || event.description : event.description) ||
             (event.isOnline
               ? t('openHouses.onlineDescription')
               : t('openHouses.visitDescription', { school: event.school ?? event.title }))}

@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/common/empty-state'
 import { Toast } from '@/components/common/toast'
 import { ProgramHero } from '@/components/programs/program-hero'
 import { DetailCard } from '@/components/programs/detail-card'
+import { useLanguage } from '@/lib/i18n/language-context'
 
 export const Route = createFileRoute('/programs/$programId/')({ component: ProgramDetail })
 
@@ -18,11 +19,13 @@ interface ProgramApi {
   id: string
   name: string
   description: string | null
+  descriptionEn: string | null
   cluster: string
   duration: string | null
   levelRequired: string | null
   tuitionCost: string | null
   careers: string | null
+  careersEn: string | null
   school: { id: string; name: string; shortName: string | null; location: string | null } | null
 }
 
@@ -43,6 +46,7 @@ function readStoredIds(): string[] {
 
 function ProgramDetail() {
   const { programId } = Route.useParams()
+  const { lang } = useLanguage()
   const navigate = useNavigate()
   const [isComparing, setIsComparing] = useState(false)
 
@@ -111,6 +115,9 @@ function ProgramDetail() {
     })
   }
 
+  const description = lang === 'en' ? program?.descriptionEn || program?.description : program?.description
+  const careers = lang === 'en' ? program?.careersEn || program?.careers : program?.careers
+
   return (
     <div>
       <Navbar />
@@ -140,17 +147,17 @@ function ProgramDetail() {
           />
 
           <section className="max-w-[1000px] mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 gap-6">
-            {program.description && (
-              <DetailCard variant="description" title="Over deze opleiding" content={program.description} />
+            {description && (
+              <DetailCard variant="description" title="Over deze opleiding" content={description} />
             )}
             {program.levelRequired && (
               <DetailCard variant="requirements" title="Toelatingseisen" content={program.levelRequired} />
             )}
-            {program.careers && (
+            {careers && (
               <DetailCard
                 variant="careers"
                 title="Carrièremogelijkheden"
-                items={program.careers.split(',').map((c) => c.trim()).filter(Boolean)}
+                items={careers.split(',').map((c) => c.trim()).filter(Boolean)}
               />
             )}
             {program.duration && (

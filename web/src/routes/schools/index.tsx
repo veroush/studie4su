@@ -18,6 +18,8 @@ interface School {
   shortName: string | null
   type: string
   location: string | null
+  description: string | null
+  descriptionEn: string | null
   _count: { programs: number }
 }
 
@@ -168,7 +170,7 @@ function SchoolsPage() {
                     location: school.location,
                     programCount: school._count.programs,
                   }}
-                  description={DESCRIPTIONS[school.id] ?? t('schools.defaultDescription')}
+                  description={(lang === 'en' ? school.descriptionEn || school.description : school.description) || DESCRIPTIONS[school.id] || t('schools.defaultDescription')}
                 />
               ))}
             </div>

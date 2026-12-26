@@ -9,6 +9,7 @@ import { OpenHousesMiniCard } from "@/components/schools/open-houses-mini-card"
 import { ContactSidebar } from "@/components/schools/contact-sidebar"
 import { useChaserRunnerAnimation, useConfusedStickmanAnimation } from "@/hooks/use-state-animation"
 import { useProgramCompare } from "@/hooks/use-program-compare"
+import { useLanguage } from "@/lib/i18n/language-context"
 
 export const Route = createFileRoute("/schools/$schoolId/")({
   component: SchoolDetailPage,
@@ -36,6 +37,14 @@ interface SchoolDetail {
   website: string | null
   location: string | null
   imageUrl: string | null
+  description: string | null
+  descriptionEn: string | null
+  email: string | null
+  phone: string | null
+  facebookUrl: string | null
+  instagramUrl: string | null
+  linkedinUrl: string | null
+  youtubeUrl: string | null
   programs: Program[]
 }
 
@@ -51,6 +60,7 @@ function SchoolDetailPage() {
   const { schoolId } = Route.useParams()
   const { compare } = Route.useSearch()
   const { addProgram } = useProgramCompare()
+  const { lang, t } = useLanguage()
   const [compareSelectMode, setCompareSelectMode] = useState(false)
   const compareTriggeredRef = useRef(false)
 
@@ -80,6 +90,7 @@ function SchoolDetailPage() {
   })
 
   const { chaserSrc, runnerSrc } = useChaserRunnerAnimation(schoolLoading)
+  const description = lang === "en" ? school?.descriptionEn || school?.description : school?.description
   const stickmanSrc = useConfusedStickmanAnimation(schoolError)
 
   function handleCompareClick() {
@@ -138,10 +149,26 @@ function SchoolDetailPage() {
             <main className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
               <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8">
                 <div className="flex flex-col gap-8">
+                  {description && (
+                    <div className="bg-white rounded-2xl shadow-md p-6">
+                      <h3 className="font-display text-[1.15rem] font-semibold text-[#111827] mb-4">{t("schoolDetail.about")}</h3>
+                      <p className="text-sm text-[#4b5563] leading-relaxed whitespace-pre-line">{description}</p>
+                    </div>
+                  )}
                   <OpenHousesMiniCard openHouses={openHouses ?? []} schoolImageUrl={school.imageUrl} />
                 </div>
                 <div className="flex flex-col gap-6">
-                  <ContactSidebar website={school.website} />
+                  <ContactSidebar
+                    website={school.website}
+                    email={school.email}
+                    phone={school.phone}
+                    socials={[
+                      { label: "Facebook", url: school.facebookUrl },
+                      { label: "Instagram", url: school.instagramUrl },
+                      { label: "LinkedIn", url: school.linkedinUrl },
+                      { label: "YouTube", url: school.youtubeUrl },
+                    ]}
+                  />
                 </div>
               </div>
             </main>
