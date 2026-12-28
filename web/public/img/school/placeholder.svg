@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Studie4SU">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a4a32"/>
+      <stop offset="1" stop-color="#0d2b1f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="1040" cy="110" r="250" fill="#16a34a" opacity="0.14"/>
+  <circle cx="130" cy="610" r="210" fill="#e8b84b" opacity="0.1"/>
+  <g fill="none" stroke="#e8b84b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M400 300 600 195l200 105z"/>
+    <path d="M430 300v150M515 300v150M600 300v150M685 300v150M770 300v150"/>
+    <path d="M400 465h400M375 505h450"/>
+  </g>
+  <circle cx="600" cy="258" r="14" fill="#e8b84b"/>
+</svg>

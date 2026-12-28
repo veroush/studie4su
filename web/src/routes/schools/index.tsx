@@ -18,49 +18,14 @@ interface School {
   shortName: string | null
   type: string
   location: string | null
+  imageUrl: string | null
   description: string | null
   descriptionEn: string | null
   _count: { programs: number }
 }
 
-// Ported directly from v1 schools.js. Kept per-language since these read
-// as full sentences, not simple UI labels (translations.ts is for those).
-const DESCRIPTIONS_NL: Record<string, string> = {
-  school_adekus:
-    "De enige universiteit van Suriname, met opleidingen in geneeskunde, rechten, technologie en meer.",
-  school_natin:
-    "Technisch HBO-instituut met sterke focus op ICT, engineering en natuurwetenschappen.",
-  school_iol:
-    "Lerarenopleidingsinstituut dat toekomstige docenten voorbereidt voor het Surinaamse onderwijs.",
-  school_covab:
-    "Agrarisch HBO-college voor opleidingen in landbouw, biologie en milieuwetenschappen.",
-  school_imeao:
-    "MBO-instelling met praktijkgerichte opleidingen in economie, administratie en handel.",
-  school_ptc:
-    "Polytechnisch college dat studenten opleidt in technische vakken op MBO-niveau.",
-  school_igsr:
-    "HBO-instituut voor gezondheidszorg met verpleegkunde, paramedische en zorgopleidingen.",
-}
-const DESCRIPTIONS_EN: Record<string, string> = {
-  school_adekus:
-    "Suriname's only university, offering programs in medicine, law, technology, and more.",
-  school_natin:
-    "Technical college with a strong focus on IT, engineering, and natural sciences.",
-  school_iol:
-    "Teacher training institute preparing future educators for Surinamese schools.",
-  school_covab:
-    "Agricultural college offering programs in agriculture, biology, and environmental science.",
-  school_imeao:
-    "Vocational school with hands-on programs in economics, administration, and trade.",
-  school_ptc:
-    "Polytechnic college training students in technical trades at vocational level.",
-  school_igsr:
-    "Healthcare college offering nursing, paramedical, and other care-related programs.",
-}
-
 function SchoolsPage() {
   const { t, lang } = useLanguage()
-  const DESCRIPTIONS = lang === 'en' ? DESCRIPTIONS_EN : DESCRIPTIONS_NL
   const { data: schools, isLoading, isError } = useQuery({
     queryKey: ["schools"],
     queryFn: async (): Promise<School[]> => {
@@ -168,9 +133,10 @@ function SchoolsPage() {
                     shortName: school.shortName,
                     type: school.type,
                     location: school.location,
+                    imageUrl: school.imageUrl,
                     programCount: school._count.programs,
                   }}
-                  description={(lang === 'en' ? school.descriptionEn || school.description : school.description) || DESCRIPTIONS[school.id] || t('schools.defaultDescription')}
+                  description={(lang === 'en' ? school.descriptionEn || school.description : school.description) || t('schools.defaultDescription')}
                 />
               ))}
             </div>

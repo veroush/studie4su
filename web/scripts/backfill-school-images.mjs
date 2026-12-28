@@ -1,5 +1,5 @@
 // One-off backfill: sets School.imageUrl for schools we have a matching
-// photo for (copied into web/public/img/schools/). Matches by a
+// photo for (copied into web/public/img/school/). Matches by a
 // case-insensitive substring against each school's name, and only fills
 // in schools that don't already have an imageUrl set — so it's safe to
 // re-run and won't clobber anything set manually via /admin/schools.
@@ -21,11 +21,11 @@ const prisma = new PrismaClient({ adapter })
 
 // [matcher(s) to look for in the school name, lowercased, imageUrl to set]
 const MATCHERS = [
-  { keywords: ['anton de kom', 'adekus'], imageUrl: '/img/schools/adekus.png' },
-  { keywords: ['polytechnic', 'ptc'], imageUrl: '/img/schools/ptc.png' },
-  { keywords: ['frederik hendrik', 'lim a po', 'fhr'], imageUrl: '/img/schools/fhr.jpg' },
-  { keywords: ['igsr'], imageUrl: '/img/schools/igsr.jpg' },
-  { keywords: ['iol'], imageUrl: '/img/schools/iol.png' },
+  { keywords: ['anton de kom', 'adekus'], imageUrl: '/img/school/adekus.png' },
+  { keywords: ['polytechnic', 'ptc'], imageUrl: '/img/school/ptc.png' },
+  { keywords: ['frederik hendrik', 'lim a po', 'fhr'], imageUrl: '/img/school/fhr.jpg' },
+  { keywords: ['igsr'], imageUrl: '/img/school/igsr.jpg' },
+  { keywords: ['iol'], imageUrl: '/img/school/iol.png' },
 ]
 
 async function main() {
