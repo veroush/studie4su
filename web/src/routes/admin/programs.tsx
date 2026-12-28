@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
+import { AiScrapeBar } from '@/components/admin/ai-scrape-bar'
 import '@/styles/admin-programs.css'
 
 export const Route = createFileRoute('/admin/programs')({
@@ -15,11 +16,13 @@ interface Program {
   id: string
   name: string
   description: string | null
+  descriptionEn: string | null
   cluster: string
   duration: string | null
   levelRequired: string | null
   tuitionCost: string | null
   careers: string | null
+  careersEn: string | null
   schoolId: string
   school?: { id: string; name: string } | null
 }
@@ -39,6 +42,22 @@ const EMPTY_FORM = {
   tuitionCost: '',
   description: '',
   careers: '',
+  descriptionEn: '',
+  careersEn: '',
+}
+
+// Velden die de AI-invulhulp kan invullen (zelfde sleutels als het formulier)
+const AI_FIELDS = {
+  name: 'Program Name',
+  schoolId: 'School',
+  cluster: 'Cluster',
+  levelRequired: 'Level Required',
+  duration: 'Duration',
+  tuitionCost: 'Tuition Cost',
+  description: 'Description (Dutch)',
+  descriptionEn: 'Description (English)',
+  careers: 'Career Opportunities (Dutch)',
+  careersEn: 'Career Opportunities (English)',
 }
 
 interface ToastItem { id: number; type: 'success' | 'error'; message: string }
@@ -175,6 +194,8 @@ function RouteComponent() {
       tuitionCost: p.tuitionCost ?? '',
       description: p.description ?? '',
       careers: p.careers ?? '',
+      descriptionEn: p.descriptionEn ?? '',
+      careersEn: p.careersEn ?? '',
     })
     setFormErrors({})
     setFormOpen(true)
@@ -209,6 +230,8 @@ function RouteComponent() {
       tuitionCost: form.tuitionCost.trim() || null,
       description: form.description.trim() || null,
       careers: form.careers.trim() || null,
+      descriptionEn: form.descriptionEn.trim() || null,
+      careersEn: form.careersEn.trim() || null,
     }
 
     try {
@@ -413,6 +436,13 @@ function RouteComponent() {
               <button type="button" className="modal-close" aria-label="Close modal" onClick={closeFormModal}>✕</button>
             </div>
             <div className="modal-body">
+              <AiScrapeBar
+                type="program"
+                form={form}
+                labels={AI_FIELDS}
+                onFill={(values) => setForm((f) => ({ ...f, ...values }))}
+                formatValue={(key, value) => (key === 'schoolId' ? schools.find((s) => s.id === value)?.name ?? String(value) : String(value))}
+              />
               <div className="form-grid">
                 <div className="form-group">
                   <label className="form-label" htmlFor="field-name">Program Name <span className="required">*</span></label>
@@ -486,7 +516,7 @@ function RouteComponent() {
                   />
                 </div>
                 <div className="form-group form-group-full">
-                  <label className="form-label" htmlFor="field-description">Description</label>
+                  <label className="form-label" htmlFor="field-description">Description (Dutch)</label>
                   <textarea
                     className="form-input"
                     id="field-description"
@@ -497,7 +527,18 @@ function RouteComponent() {
                   />
                 </div>
                 <div className="form-group form-group-full">
-                  <label className="form-label" htmlFor="field-careers">Career Opportunities</label>
+                  <label className="form-label" htmlFor="field-description-en">Description (English)</label>
+                  <textarea
+                    className="form-input"
+                    id="field-description-en"
+                    rows={3}
+                    placeholder="Describe the program in English..."
+                    value={form.descriptionEn}
+                    onChange={(e) => setForm((f) => ({ ...f, descriptionEn: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group form-group-full">
+                  <label className="form-label" htmlFor="field-careers">Career Opportunities (Dutch)</label>
                   <textarea
                     className="form-input"
                     id="field-careers"
@@ -505,6 +546,17 @@ function RouteComponent() {
                     placeholder="e.g. Software Engineer, Data Analyst..."
                     value={form.careers}
                     onChange={(e) => setForm((f) => ({ ...f, careers: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group form-group-full">
+                  <label className="form-label" htmlFor="field-careers-en">Career Opportunities (English)</label>
+                  <textarea
+                    className="form-input"
+                    id="field-careers-en"
+                    rows={2}
+                    placeholder="e.g. Software Engineer, Data Analyst..."
+                    value={form.careersEn}
+                    onChange={(e) => setForm((f) => ({ ...f, careersEn: e.target.value }))}
                   />
                 </div>
               </div>

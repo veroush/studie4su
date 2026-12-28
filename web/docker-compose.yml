@@ -11,3 +11,6 @@ services:
       - "5432:5432"
     volumes:
       - studie4su_pgdata:/var/lib/postgresql/data
+
+volumes:
+  studie4su_pgdata:

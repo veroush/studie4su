@@ -6,6 +6,7 @@ import type { AuthVariables } from "./middleware/session";
 import aboutRoutes from "./routes/about";
 import aiRoutes from "./routes/ai";
 import aiQuizRoutes from "./routes/ai-quiz";
+import aiScraperRoutes from "./routes/ai-scraper";
 import adminRoutes from "./routes/admin";
 import adminSettingsRoutes from "./routes/admin-settings";
 import favoritesRoutes from "./routes/favorites";
@@ -30,6 +31,7 @@ app.route("/ai", aiRoutes);
 app.use("/admin/*", requireAuth, adminOnly);
 app.route("/admin", adminRoutes);
 app.route("/admin/settings", adminSettingsRoutes);
+app.route("/admin/ai-scraper", aiScraperRoutes);
 app.route("/admin/quiz-questions", quizQuestionRoutes);
 app.route("/admin/statistics", statisticsRoutes); 
 

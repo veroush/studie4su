@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
+import { AiScrapeBar } from '@/components/admin/ai-scrape-bar'
 import '@/styles/admin-openhouses.css'
 
 export const Route = createFileRoute('/admin/openhouses')({
@@ -41,6 +42,18 @@ const EMPTY_FORM = {
   isActive: true,
   description: '',
   descriptionEn: '',
+}
+
+// Velden die de AI-invulhulp kan invullen (zelfde sleutels als het formulier)
+const AI_FIELDS = {
+  title: 'Title',
+  schoolId: 'School',
+  date: 'Date & Time',
+  location: 'Location',
+  registrationUrl: 'Registration URL',
+  isOnline: 'Online event',
+  description: 'Description (Dutch)',
+  descriptionEn: 'Description (English)',
 }
 
 interface ToastItem { id: number; type: 'success' | 'error'; message: string }
@@ -496,6 +509,13 @@ function RouteComponent() {
               <button type="button" className="modal-close" aria-label="Close modal" onClick={closeFormModal}>✕</button>
             </div>
             <div className="modal-body">
+              <AiScrapeBar
+                type="openhouse"
+                form={form}
+                labels={AI_FIELDS}
+                onFill={(values) => setForm((f) => ({ ...f, ...values }))}
+                formatValue={(key, value) => (key === 'schoolId' ? schools.find((s) => s.id === value)?.name ?? String(value) : String(value))}
+              />
               <div className="form-section-title">Event Information</div>
               <div className="form-grid">
                 <div className="form-group form-group-full">

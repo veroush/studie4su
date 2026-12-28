@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
+import { AiScrapeBar } from '@/components/admin/ai-scrape-bar'
 import '@/styles/admin-schools.css'
 
 export const Route = createFileRoute('/admin/schools')({
@@ -14,6 +15,14 @@ interface School {
   website: string | null
   location: string | null
   imageUrl: string | null
+  description: string | null
+  descriptionEn: string | null
+  email: string | null
+  phone: string | null
+  facebookUrl: string | null
+  instagramUrl: string | null
+  linkedinUrl: string | null
+  youtubeUrl: string | null
   createdAt: string
   _count?: { programs: number }
 }
@@ -23,7 +32,39 @@ type SortDir = 'asc' | 'desc'
 
 const PAGE_SIZE = 10
 
-const EMPTY_FORM = { name: '', shortName: '', type: '', location: '', website: '', imageUrl: '' }
+const EMPTY_FORM = {
+  name: '',
+  shortName: '',
+  type: '',
+  location: '',
+  website: '',
+  imageUrl: '',
+  description: '',
+  descriptionEn: '',
+  email: '',
+  phone: '',
+  facebookUrl: '',
+  instagramUrl: '',
+  linkedinUrl: '',
+  youtubeUrl: '',
+}
+
+// Velden die de AI-invulhulp kan invullen (zelfde sleutels als het formulier)
+const AI_FIELDS = {
+  name: 'School Name',
+  shortName: 'Short Name',
+  type: 'Type',
+  location: 'Location',
+  website: 'Website',
+  email: 'Email',
+  phone: 'Phone',
+  facebookUrl: 'Facebook',
+  instagramUrl: 'Instagram',
+  linkedinUrl: 'LinkedIn',
+  youtubeUrl: 'YouTube',
+  description: 'Description (Dutch)',
+  descriptionEn: 'Description (English)',
+}
 
 interface ToastItem { id: number; type: 'success' | 'error'; message: string }
 
@@ -149,6 +190,14 @@ function RouteComponent() {
       location: s.location ?? '',
       website: s.website ?? '',
       imageUrl: s.imageUrl ?? '',
+      description: s.description ?? '',
+      descriptionEn: s.descriptionEn ?? '',
+      email: s.email ?? '',
+      phone: s.phone ?? '',
+      facebookUrl: s.facebookUrl ?? '',
+      instagramUrl: s.instagramUrl ?? '',
+      linkedinUrl: s.linkedinUrl ?? '',
+      youtubeUrl: s.youtubeUrl ?? '',
     })
     setFormErrors({})
     setFormOpen(true)
@@ -181,6 +230,14 @@ function RouteComponent() {
       location: form.location.trim(),
       website: form.website.trim() || null,
       imageUrl: form.imageUrl.trim() || null,
+      description: form.description.trim() || null,
+      descriptionEn: form.descriptionEn.trim() || null,
+      email: form.email.trim() || null,
+      phone: form.phone.trim() || null,
+      facebookUrl: form.facebookUrl.trim() || null,
+      instagramUrl: form.instagramUrl.trim() || null,
+      linkedinUrl: form.linkedinUrl.trim() || null,
+      youtubeUrl: form.youtubeUrl.trim() || null,
     }
 
     try {
@@ -391,6 +448,13 @@ function RouteComponent() {
               <button type="button" className="modal-close" aria-label="Close modal" onClick={closeFormModal}>✕</button>
             </div>
             <div className="modal-body">
+              <AiScrapeBar
+                type="school"
+                form={form}
+                labels={AI_FIELDS}
+                defaultUrl={form.website}
+                onFill={(values) => setForm((f) => ({ ...f, ...values }))}
+              />
               <div className="form-grid">
                 <div className="form-group">
                   <label className="form-label" htmlFor="field-name">School Name <span className="required">*</span></label>
@@ -462,6 +526,94 @@ function RouteComponent() {
                     placeholder="https://example.com/photo.jpg"
                     value={form.imageUrl}
                     onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="field-email">Email</label>
+                  <input
+                    className="form-input"
+                    id="field-email"
+                    type="email"
+                    placeholder="info@example.sr"
+                    value={form.email}
+                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="field-phone">Phone</label>
+                  <input
+                    className="form-input"
+                    id="field-phone"
+                    type="tel"
+                    placeholder="+597 ..."
+                    value={form.phone}
+                    onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="field-facebook">Facebook</label>
+                  <input
+                    className="form-input"
+                    id="field-facebook"
+                    type="url"
+                    placeholder="https://facebook.com/..."
+                    value={form.facebookUrl}
+                    onChange={(e) => setForm((f) => ({ ...f, facebookUrl: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="field-instagram">Instagram</label>
+                  <input
+                    className="form-input"
+                    id="field-instagram"
+                    type="url"
+                    placeholder="https://instagram.com/..."
+                    value={form.instagramUrl}
+                    onChange={(e) => setForm((f) => ({ ...f, instagramUrl: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="field-linkedin">LinkedIn</label>
+                  <input
+                    className="form-input"
+                    id="field-linkedin"
+                    type="url"
+                    placeholder="https://linkedin.com/..."
+                    value={form.linkedinUrl}
+                    onChange={(e) => setForm((f) => ({ ...f, linkedinUrl: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="field-youtube">YouTube</label>
+                  <input
+                    className="form-input"
+                    id="field-youtube"
+                    type="url"
+                    placeholder="https://youtube.com/..."
+                    value={form.youtubeUrl}
+                    onChange={(e) => setForm((f) => ({ ...f, youtubeUrl: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group form-group-full">
+                  <label className="form-label" htmlFor="field-description">Description (Dutch)</label>
+                  <textarea
+                    className="form-input"
+                    id="field-description"
+                    rows={4}
+                    placeholder="Describe the school..."
+                    value={form.description}
+                    onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group form-group-full">
+                  <label className="form-label" htmlFor="field-description-en">Description (English)</label>
+                  <textarea
+                    className="form-input"
+                    id="field-description-en"
+                    rows={4}
+                    placeholder="Describe the school in English..."
+                    value={form.descriptionEn}
+                    onChange={(e) => setForm((f) => ({ ...f, descriptionEn: e.target.value }))}
                   />
                 </div>
               </div>
