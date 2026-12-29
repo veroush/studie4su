@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 const CHASER_FRAMES = [
   '/img/chasing-1.svg', '/img/chasing-2.svg', '/img/chasing-3.svg',
@@ -19,7 +20,7 @@ export function useChaserRunnerAnimation(active: boolean) {
   const [frame, setFrame] = useState(1)
 
   useEffect(() => {
-    if (!active) return
+    if (!active || prefersReducedMotion()) return
     setFrame(1)
     const id = window.setInterval(() => {
       setFrame((f) => (f + 1) % CHASER_FRAMES.length)
@@ -34,7 +35,7 @@ export function useConfusedStickmanAnimation(active: boolean) {
   const [frame, setFrame] = useState(1)
 
   useEffect(() => {
-    if (!active) return
+    if (!active || prefersReducedMotion()) return
     setFrame(1)
     const id = window.setInterval(() => {
       setFrame((f) => (f + 1) % STICKMAN_CONFUSED_FRAMES.length)

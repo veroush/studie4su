@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PROGRAMS } from "../../../prisma/catalogue";
 import {
 	applyTags,
 	askedAfter,
@@ -192,6 +193,24 @@ describe("facetten en niveaus", () => {
 	it("elke opleiding uit de fixture krijgt minstens één facet", () => {
 		for (const p of programs)
 			expect(Object.keys(p.facets).length, p.name).toBeGreaterThan(0);
+	});
+	// Faalt dit na een nieuwe opleiding? Voeg dan een zoekwoord of facet toe in facets.ts,
+	// anders kunnen beide quizzen de opleiding niet van andere onderscheiden.
+	it("elke opleiding uit de catalogus wordt herkend", () => {
+		const unknown = PROGRAMS.filter(
+			(p) => !Object.keys(programFacets(p)).length,
+		).map((p) => p.id);
+		// FHR Prebachelor is een algemeen voorbereidend jaar zonder eigen onderwerp.
+		expect(unknown).toEqual(["prog_ca10"]);
+	});
+	it("ICT-opleidingen tellen niet als media", () => {
+		expect(
+			programFacets({
+				name: "Informatie & Communicatie Technologie",
+				description: null,
+				careers: null,
+			}).media,
+		).toBeUndefined();
 	});
 	it("zoekwoorden matchen alleen aan het begin van een woord", () => {
 		expect(

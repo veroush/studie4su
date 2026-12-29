@@ -10,7 +10,7 @@ export function ToggleSwitch({ label, description, checked, onChange }: ToggleSw
     <label className="flex items-center justify-between gap-4 py-3.5 border-b border-white/[0.06] last:border-b-0 cursor-pointer">
       <span className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-white">{label}</span>
-        {description && <span className="text-xs text-[var(--text-muted)]">{description}</span>}
+        {description && <span className="text-xs text-sage">{description}</span>}
       </span>
       <span className="relative inline-block w-11 h-6 shrink-0">
         <input
@@ -22,7 +22,7 @@ export function ToggleSwitch({ label, description, checked, onChange }: ToggleSw
         />
         <span
           className="absolute inset-0 rounded-full bg-white/15 transition-colors
-            peer-checked:bg-[var(--gold)]
+            peer-checked:bg-gold
             before:content-[''] before:absolute before:left-[3px] before:top-[3px]
             before:w-[18px] before:h-[18px] before:rounded-full before:bg-white
             before:shadow-[0_1px_4px_rgba(0,0,0,0.3)] before:transition-transform

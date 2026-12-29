@@ -27,7 +27,9 @@ export type Profile = {
 
 export const MIN_TURNS = 5;
 export const MAX_TURNS = 12;
-const TOP_K = 15; // aantal kandidaten waarover we de volgende vraag kiezen
+// Aantal kandidaten waarover we de volgende vraag kiezen. Ruim genoeg voor alle opleidingen van één
+// richting: EDU heeft er 28 en TECH 34. Bij een kleiner aantal vallen gelijke scores alfabetisch af.
+const TOP_K = 40;
 const BETA = 6; // hoe scherp de kansverdeling over opleidingen is
 const W_CLUSTER = 1.0;
 const W_FACET = 0.8;
@@ -223,7 +225,7 @@ export function shouldStop(
 	if (finish) return true;
 	const top1 = probs[0] ?? 0;
 	const top5 = probs.slice(0, 5).reduce((a, b) => a + b, 0);
-	return top1 >= 0.5 || top5 >= 0.9 || bestH < 0.25;
+	return top1 >= 0.5 || top5 >= 0.95 || bestH < 0.1;
 }
 
 /**

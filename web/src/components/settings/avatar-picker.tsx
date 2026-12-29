@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { Camera, Trash2, Loader2, type LucideIcon } from 'lucide-react'
+import { buttonClass } from '@/components/common/button'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 interface AvatarOption {
@@ -99,7 +100,7 @@ export function AvatarPicker({
   return (
     <div className="mt-4">
       <div className="flex items-center gap-4">
-        <div className="relative flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--gold)] bg-[rgba(232,184,75,0.15)] text-[var(--gold)]">
+        <div className="relative flex h-20 w-20 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-gold bg-gold/15 text-gold">
           {pending ? (
             <Loader2 size={22} className="animate-spin" />
           ) : image ? (
@@ -115,7 +116,7 @@ export function AvatarPicker({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={pending}
-              className="flex items-center gap-1.5 rounded-[10px] border border-white/[0.15] bg-white/[0.06] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:border-[rgba(232,184,75,0.5)] hover:bg-white/[0.1] disabled:opacity-50"
+              className={buttonClass({ variant: 'outline-dark' })}
             >
               <Camera size={15} /> {t('settingsPage.uploadPhoto')}
             </button>
@@ -124,14 +125,14 @@ export function AvatarPicker({
                 type="button"
                 onClick={() => onImageRemove()}
                 disabled={pending}
-                className="flex items-center gap-1.5 rounded-[10px] border border-white/[0.12] px-3.5 py-2 text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-red-600/40 hover:text-[#fc8181] disabled:opacity-50"
+                className={buttonClass({ variant: 'outline-dark' })}
               >
                 <Trash2 size={15} /> {t('settingsPage.removePhoto')}
               </button>
             )}
           </div>
-          <p className="text-[0.78rem] text-[var(--text-muted)]">{t('settingsPage.photoHint')}</p>
-          {error && <p className="text-[0.78rem] font-medium text-[#fc8181]">{error}</p>}
+          <p className="text-xs text-sage">{t('settingsPage.photoHint')}</p>
+          {error && <p className="text-xs font-medium text-danger-soft">{error}</p>}
         </div>
 
         <input
@@ -143,7 +144,7 @@ export function AvatarPicker({
         />
       </div>
 
-      <p className="mb-2 mt-5 text-[0.82rem] text-[var(--text-muted)]">
+      <p className="mb-2 mt-5 text-sm text-sage">
         {t('settingsPage.defaultPhotosLabel')}
       </p>
       <div
@@ -163,15 +164,15 @@ export function AvatarPicker({
               aria-label={option.label}
               title={option.label}
               onClick={() => onSelect(option.id)}
-              className={`relative aspect-square rounded-2xl border-2 flex items-center justify-center transition-all hover:scale-105 ${
+              className={`relative aspect-square rounded-xl border-2 flex items-center justify-center cursor-pointer transition-colors duration-150 ${
                 isSelected
-                  ? 'border-[var(--gold)] bg-[rgba(232,184,75,0.15)] text-[var(--gold)] shadow-[0_0_0_3px_rgba(232,184,75,0.2)]'
-                  : 'border-white/10 bg-white/5 text-white/70 hover:border-[rgba(232,184,75,0.5)] hover:bg-[rgba(232,184,75,0.08)] hover:text-white'
+                  ? 'border-gold bg-gold/15 text-gold'
+                  : 'border-white/10 bg-white/5 text-white/70 hover:border-gold/50 hover:bg-gold/10 hover:text-white'
               }`}
             >
               <Icon size={20} />
               {isSelected && (
-                <span className="absolute top-0.5 right-1 text-[0.55rem] font-bold text-[var(--gold)]">
+                <span className="absolute top-0.5 right-1 text-xs font-bold leading-4 text-gold">
                   ✓
                 </span>
               )}

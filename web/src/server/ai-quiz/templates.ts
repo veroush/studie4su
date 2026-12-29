@@ -132,6 +132,16 @@ export function interestsQuestion(lang: Lang): Pending {
 				{ id: "research", w: 1 },
 			],
 		},
+		{
+			nl: "Kunst, muziek en media",
+			en: "Art, music and media",
+			tags: [
+				{ id: "c:SOC", w: 2 },
+				{ id: "art", w: 1 },
+				{ id: "music", w: 1 },
+				{ id: "media", w: 1 },
+			],
+		},
 	];
 	return {
 		qid: "q2",

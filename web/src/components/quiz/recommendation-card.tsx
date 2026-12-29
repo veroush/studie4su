@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
+import { Check, School } from 'lucide-react'
+import { buttonClass } from '@/components/common/button'
 import { useLanguage } from '@/lib/i18n/language-context'
 
-interface RecommendationResult {
+export interface RecommendationResult {
   id: string
   title: string
   school: string
@@ -15,112 +17,137 @@ interface RecommendationResult {
   reasons: string[]
 }
 
-interface RecommendationCardProps {
-  rank: number
-  result: RecommendationResult
+/** The best match large on dark green, the others as compact cards below it. */
+export function RecommendationList({ results }: { results: RecommendationResult[] }) {
+  const { t } = useLanguage()
+  const [best, ...others] = results
+  return (
+    <>
+      <BestMatch result={best} />
+      {others.length > 0 && (
+        <>
+          <h2 className="mb-6 mt-14 font-display text-section font-bold">{t('quiz.otherMatches')}</h2>
+          <div className="grid gap-5 lg:grid-cols-2">
+            {others.map((result, i) => (
+              <OtherMatch key={result.id} rank={i + 2} result={result} />
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  )
 }
 
-export function RecommendationCard({ rank, result }: RecommendationCardProps) {
+function BestMatch({ result }: { result: RecommendationResult }) {
   const { t } = useLanguage()
   return (
-    <article className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow p-6">
-      <div className="flex flex-col sm:flex-row gap-6 items-start">
-        <div
-          className="flex-shrink-0 w-16 h-16 rounded-xl bg-gradient-to-br from-[#16a34a] to-[#15803d] flex items-center justify-center text-white text-2xl font-bold"
-          aria-label={t('quiz.rank', { rank })}
-        >
-          #{rank}
+    <article className="surface-dark overflow-hidden rounded-2xl border-t-8 border-gold shadow-lift">
+      <div className="grid gap-8 p-7 md:grid-cols-[1fr_auto] md:gap-12 md:p-11">
+        <div className="min-w-0">
+          <p className="inline-flex rounded-full bg-gold px-3.5 py-1 text-sm font-semibold text-forest">
+            {t('quiz.bestMatch')}
+          </p>
+          <h2 className="mt-4 font-display text-title font-bold text-cream">{result.title}</h2>
+          <p className="mt-2 flex items-center gap-2 text-lg text-[#b9cdc0]">
+            <School size={20} className="flex-shrink-0 text-gold" aria-hidden="true" />
+            {result.school}
+          </p>
         </div>
-
-        <div className="flex-grow w-full min-w-0">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
-            <div>
-              <h3 className="text-2xl font-semibold text-[#111827] mb-1">{result.title}</h3>
-              <p className="text-sm text-[#4b5563] flex items-center gap-2">
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                </svg>
-                {result.school}
-              </p>
-            </div>
-            <div className="inline-flex items-center gap-2 bg-[#dcfce7] rounded-full px-4 py-2 whitespace-nowrap self-start">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#15803d"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
-                <path d="M17 4a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" />
-                <path d="M19 11h2m-1 -1v2" />
-              </svg>
-              <span className="text-sm font-semibold text-[#166534]">{result.match}{t('quiz.matchSuffix')}</span>
-            </div>
-          </div>
-
-          <p className="text-[#374151] leading-relaxed mb-4">{result.description}</p>
-
-          <div className="bg-[#fefce8] border border-[#fef08a] rounded-lg p-4 mb-4">
-            {result.requiredLevel && (
-              <p className="text-sm text-[#374151] mb-2">
-                <strong className="font-semibold">{t('quiz.requiredLevel')}</strong> {result.requiredLevel}
-              </p>
-            )}
-            <p className="text-sm font-medium text-[#374151] mb-2 mt-3">{t('quiz.whyRecommended')}</p>
-            <ul className="flex flex-col gap-1">
-              {result.reasons.map((reason) => (
-                <li key={reason} className="flex items-start gap-2 text-sm text-[#4b5563]">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#ca8a04"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="flex-shrink-0 mt-0.5"
-                  >
-                    <circle cx="12" cy="8" r="6" />
-                    <path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11" />
-                  </svg>
-                  {reason}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/schools/$schoolId"
-              params={{ schoolId: result.schoolId }}
-              className="rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-semibold px-6 py-2.5 transition-colors"
-            >
-              {t('quiz.viewSchool')}
-            </Link>
+        <p className="font-display text-6xl font-black lining-nums leading-none text-gold md:text-7xl">
+          {result.match}%<span className="mt-1 block font-sans text-base font-medium text-sage">match</span>
+        </p>
+        <div className="md:col-span-2">
+          <p className="max-w-[44rem] text-lg leading-relaxed text-cream">{result.description}</p>
+          {result.reasons.length > 0 && (
+            <>
+              <h3 className="mt-7 font-display text-card font-bold text-cream">{t('quiz.whyRecommended')}</h3>
+              <ul className="mt-3 flex flex-col gap-2">
+                {result.reasons.map((reason) => (
+                  <li key={reason} className="flex items-start gap-3 text-[#d5e2da]">
+                    <Check size={20} className="mt-0.5 flex-shrink-0 text-gold" aria-hidden="true" />
+                    {reason}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {result.requiredLevel && (
+            <p className="mt-6 text-[#d5e2da]">
+              <strong className="text-cream">{t('quiz.requiredLevel')}</strong> {result.requiredLevel}
+            </p>
+          )}
+          <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/programs/$programId"
               params={{ programId: result.id }}
-              className="rounded-lg border-2 border-[#16a34a] text-[#15803d] hover:bg-[#f0fdf4] text-sm font-semibold px-6 py-2.5 transition-colors"
+              className={buttonClass({ variant: 'gold', size: 'lg' })}
             >
               {t('quiz.viewProgram')}
             </Link>
+            <Link
+              to="/schools/$schoolId"
+              params={{ schoolId: result.schoolId }}
+              className={buttonClass({ variant: 'outline-dark', size: 'lg' })}
+            >
+              {t('quiz.viewSchool')}
+            </Link>
           </div>
         </div>
+      </div>
+    </article>
+  )
+}
+
+function OtherMatch({ rank, result }: { rank: number; result: RecommendationResult }) {
+  const { t } = useLanguage()
+  return (
+    <article className="flex min-w-0 flex-col rounded-2xl border border-cream-line bg-white p-6 md:p-7">
+      <div className="grid grid-cols-[auto_1fr] items-start gap-x-4 sm:grid-cols-[auto_1fr_auto]">
+        <span
+          role="img"
+          aria-label={t('quiz.rank', { rank })}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-green-tint font-display text-lg font-bold lining-nums text-green-deep"
+        >
+          {rank}
+        </span>
+        <div className="min-w-0">
+          <h3 className="font-display text-card font-bold">{result.title}</h3>
+          <p className="mt-1 text-sm text-ink-muted">{result.school}</p>
+        </div>
+        <span className="whitespace-nowrap font-semibold text-green-deep max-sm:col-start-2 max-sm:mt-1">
+          {result.match}
+          {t('quiz.matchSuffix')}
+        </span>
+      </div>
+      <p className="mt-4 line-clamp-3 text-wrap text-sm leading-relaxed text-ink-muted">{result.description}</p>
+      <ul className="mt-4 flex flex-col gap-1.5 text-sm">
+        {result.reasons.map((reason) => (
+          <li key={reason} className="flex items-start gap-2">
+            <Check size={16} className="mt-0.5 flex-shrink-0 text-green" aria-hidden="true" />
+            {reason}
+          </li>
+        ))}
+      </ul>
+      {result.requiredLevel && (
+        <p className="mt-4 text-sm text-ink-muted">
+          <strong className="text-ink">{t('quiz.requiredLevel')}</strong> {result.requiredLevel}
+        </p>
+      )}
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-6">
+        <Link
+          to="/programs/$programId"
+          params={{ programId: result.id }}
+          className={buttonClass({ variant: 'outline' })}
+        >
+          {t('quiz.viewProgram')}
+        </Link>
+        <Link
+          to="/schools/$schoolId"
+          params={{ schoolId: result.schoolId }}
+          className={buttonClass({ variant: 'quiet', className: 'px-3' })}
+        >
+          {t('quiz.viewSchool')}
+        </Link>
       </div>
     </article>
   )

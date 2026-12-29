@@ -1,24 +1,23 @@
 import { Eye, EyeOff } from 'lucide-react'
+import { useLanguage } from '@/lib/i18n/language-context'
 
 interface PasswordVisibilityToggleProps {
   visible: boolean
   onToggle: () => void
 }
 
+/** Sits at the right end of a password input (see common/text-field.tsx). */
 export function PasswordVisibilityToggle({ visible, onToggle }: PasswordVisibilityToggleProps) {
+  const { t } = useLanguage()
+  const Icon = visible ? EyeOff : Eye
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-label={visible ? 'Verberg wachtwoord' : 'Toon wachtwoord'}
-      aria-pressed={visible}
-      className="text-[#6b7280] hover:text-[#2fa84f] transition-colors"
+      aria-label={visible ? t('auth.hidePassword') : t('auth.showPassword')}
+      className="absolute inset-y-0 right-0 flex w-12 cursor-pointer items-center justify-center rounded-lg opacity-70 transition-opacity duration-150 hover:opacity-100 focus-visible:-outline-offset-4 focus-visible:opacity-100"
     >
-      {visible ? (
-        <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
-      ) : (
-        <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
-      )}
+      <Icon size={18} aria-hidden="true" />
     </button>
   )
 }

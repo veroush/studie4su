@@ -154,10 +154,10 @@ interface Layer {
 }
 
 const LAYERS: Layer[] = [
-  { id: 'fi-l1', num: 1, count: 14, durMin: 50, durMax: 65, szMin: 14, szMax: 18, kf: 'fi-drift-l1', interactive: false },
-  { id: 'fi-l2', num: 2, count: 14, durMin: 35, durMax: 50, szMin: 20, szMax: 28, kf: 'fi-drift-l2', interactive: false },
-  { id: 'fi-l3', num: 3, count: 14, durMin: 22, durMax: 34, szMin: 28, szMax: 38, kf: 'fi-drift-l3', interactive: false },
-  { id: 'fi-l4', num: 4, count: 16, durMin: 15, durMax: 25, szMin: 40, szMax: 52, kf: 'fi-drift-l4', interactive: true },
+  { id: 'fi-l1', num: 1, count: 6, durMin: 50, durMax: 65, szMin: 14, szMax: 18, kf: 'fi-drift-l1', interactive: false },
+  { id: 'fi-l2', num: 2, count: 6, durMin: 35, durMax: 50, szMin: 20, szMax: 28, kf: 'fi-drift-l2', interactive: false },
+  { id: 'fi-l3', num: 3, count: 7, durMin: 22, durMax: 34, szMin: 28, szMax: 38, kf: 'fi-drift-l3', interactive: false },
+  { id: 'fi-l4', num: 4, count: 8, durMin: 15, durMax: 25, szMin: 40, szMax: 52, kf: 'fi-drift-l4', interactive: true },
 ]
 
 const ANIM_MS: Record<IconType, number> = {
@@ -192,13 +192,16 @@ function randInt(min: number, max: number) {
   return Math.floor(rand(min, max + 1))
 }
 
-function distributedX(count: number): number[] {
+// Icons drift up along both sides, so they never cross the centered text.
+const toSides = (x: number, side: number) => (x < 48 ? (x / 48) * side : 100 - side + ((x - 48) / 48) * side)
+
+function distributedX(count: number, side: number): number[] {
   const positions: number[] = []
   const step = 94 / count
   for (let i = 0; i < count; i++) {
     const base = 2 + i * step + step * 0.5
     const jitter = step * 0.28
-    positions.push(Math.max(2, Math.min(96, base + rand(-jitter, jitter))))
+    positions.push(toSides(Math.max(2, Math.min(94, base + rand(-jitter, jitter))), side))
   }
   for (let i = positions.length - 1; i > 0; i--) {
     const j = randInt(0, i)
@@ -209,7 +212,7 @@ function distributedX(count: number): number[] {
 
 function buildLayerIcons(layer: Layer, isMobile: boolean): IconInstance[] {
   const count = isMobile ? Math.ceil(layer.count * 0.55) : layer.count
-  const xSlots = distributedX(count)
+  const xSlots = distributedX(count, isMobile ? 10 : 24)
   const icons: IconInstance[] = []
 
   for (let i = 0; i < count; i++) {
@@ -331,14 +334,18 @@ export function FloatingIconsBackground() {
       )
     }
 
+    // Icons behind a card, link or opaque section can't be seen, so they don't react.
+    const isCovered = (e: MouseEvent) =>
+      e.target instanceof Element && e.target.closest('[data-fi-cover], a, button, [role="dialog"]') !== null
+
     function handleClick(e: MouseEvent) {
-      const hit = hitTest(e.clientX, e.clientY)
+      const hit = isCovered(e) ? null : hitTest(e.clientX, e.clientY)
       if (hit) triggerIcon(hit)
     }
 
     let lastHover: HTMLElement | null = null
     function handleMouseMove(e: MouseEvent) {
-      const found = hitTest(e.clientX, e.clientY)
+      const found = isCovered(e) ? null : hitTest(e.clientX, e.clientY)
       if (found === lastHover) return
 
       if (lastHover) {

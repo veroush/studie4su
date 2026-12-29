@@ -1,49 +1,52 @@
 import { createFileRoute, Link, useRouteContext } from '@tanstack/react-router'
 import { ClipboardList, Lock, Sparkles } from 'lucide-react'
+import { buttonClass } from '@/components/common/button'
+import { PageHeader } from '@/components/common/page-header'
+import { PageShell } from '@/components/layout/page-shell'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { useLanguage } from '@/lib/i18n/language-context'
-import { Navbar } from '@/components/layout/navbar'
-import { Footer } from '@/components/layout/footer'
+import { pageHead } from '@/lib/page-head'
 
-export const Route = createFileRoute('/quiz/')({ component: QuizChooserPage })
+export const Route = createFileRoute('/quiz/')({
+  head: () => pageHead('Studiekeuzequiz', 'Doe de gratis studiekeuzequiz en ontdek welke opleiding in Suriname bij je past.'),
+  component: QuizChooserPage,
+})
 
 // Keuzepagina: de traditionele quiz (ongewijzigd, nu op /quiz/traditional) of de AI-quiz (/quiz/ai).
 function QuizChooserPage() {
   const { t } = useLanguage()
+  usePageTitle(t('quiz.title'))
   const { session } = useRouteContext({ from: '__root__' })
   const loggedIn = !!session?.user
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <div className="bg-gradient-to-br from-[#F3F4F6] via-[#eefbf3] to-[#fbecb8] flex-1 flex flex-col">
-        <main className="mx-auto w-full max-w-[68rem] px-4 sm:px-6 pt-12 pb-20 flex-1">
-          <header className="text-center mb-10">
-            <h1 className="text-3xl md:text-4xl font-bold text-[#111827] mb-2">{t('quizChooser.title')}</h1>
-            <p className="text-[#4b5563]">{t('quizChooser.subtitle')}</p>
-          </header>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ChooserCard
-              to="/quiz/traditional"
-              icon={<ClipboardList size={28} />}
-              title={t('quizChooser.traditionalTitle')}
-              description={t('quizChooser.traditionalDesc')}
-              cta={t('quizChooser.traditionalCta')}
-            />
-            <ChooserCard
-              to="/quiz/ai"
-              icon={<Sparkles size={28} />}
-              title={t('quizChooser.aiTitle')}
-              description={t('quizChooser.aiDesc')}
-              cta={t('quizChooser.aiCta')}
-              badge={t('quizChooser.aiBadge')}
-              note={loggedIn ? undefined : t('quizChooser.loginRequired')}
-            />
-          </div>
-        </main>
+    <PageShell>
+      <PageHeader
+        title={t('quizChooser.title')}
+        highlight={t('quizChooser.titleHighlight')}
+        subtitle={t('quizChooser.subtitle')}
+        illustration={<img src="/img/stickman-confused1.svg" alt="" className="h-32 w-32 object-contain" />}
+        overlap
+      />
+      <div className="container-page relative -mt-12 grid gap-6 pb-20 md:grid-cols-2 md:pb-28 lg:gap-8">
+        <ChooserCard
+          to="/quiz/traditional"
+          icon={<ClipboardList size={26} aria-hidden="true" />}
+          title={t('quizChooser.traditionalTitle')}
+          description={t('quizChooser.traditionalDesc')}
+          cta={t('quizChooser.traditionalCta')}
+        />
+        <ChooserCard
+          to="/quiz/ai"
+          icon={<Sparkles size={26} aria-hidden="true" />}
+          title={t('quizChooser.aiTitle')}
+          description={t('quizChooser.aiDesc')}
+          cta={t('quizChooser.aiCta')}
+          badge={t('quizChooser.aiBadge')}
+          note={loggedIn ? undefined : t('quizChooser.loginRequired')}
+        />
       </div>
-      <Footer />
-    </div>
+    </PageShell>
   )
 }
 
@@ -53,6 +56,7 @@ interface ChooserCardProps {
   title: string
   description: string
   cta: string
+  /** Also gives the card its gold accent. */
   badge?: string
   note?: string
 }
@@ -61,25 +65,29 @@ function ChooserCard({ to, icon, title, description, cta, badge, note }: Chooser
   return (
     <Link
       to={to}
-      className="group bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow p-7 flex flex-col gap-4 border-2 border-transparent hover:border-[#86efac] focus-visible:border-[#16a34a] outline-none"
+      className={`group flex flex-col rounded-2xl border bg-white p-7 shadow-lift transition-[border-color,translate] duration-250 hover:-translate-y-1 md:p-9 ${
+        badge ? 'border-gold ring-1 ring-gold' : 'border-cream-line hover:border-green/40'
+      }`}
     >
-      <div className="flex items-center justify-between">
-        <span className="w-14 h-14 rounded-xl bg-gradient-to-br from-[#16a34a] to-[#15803d] text-white flex items-center justify-center">
+      <span className="flex items-center justify-between">
+        <span
+          className={`flex h-14 w-14 items-center justify-center rounded-xl ${
+            badge ? 'bg-gold text-forest' : 'bg-green-tint text-green-deep'
+          }`}
+        >
           {icon}
         </span>
-        {badge && (
-          <span className="bg-[#fef08a] text-[#854d0e] text-xs font-semibold rounded-full px-3 py-1">{badge}</span>
+        {badge && <span className="rounded-full bg-gold-tint px-3 py-1 text-sm font-semibold text-gold-ink">{badge}</span>}
+      </span>
+      <h2 className="mt-6 font-display text-[1.75rem] font-bold leading-tight">{title}</h2>
+      <p className="mt-3 flex-1 text-lg leading-relaxed text-ink-muted">{description}</p>
+      <span className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <span className={buttonClass({ variant: 'green', size: 'lg', className: 'group-hover:bg-green-deep' })}>{cta}</span>
+        {note && (
+          <span className="flex items-center gap-2 text-sm text-ink-muted">
+            <Lock size={15} aria-hidden="true" /> {note}
+          </span>
         )}
-      </div>
-      <h2 className="text-2xl font-semibold text-[#111827]">{title}</h2>
-      <p className="text-[#4b5563] leading-relaxed flex-1">{description}</p>
-      {note && (
-        <p className="flex items-center gap-1.5 text-sm text-[#6b7280]">
-          <Lock size={14} /> {note}
-        </p>
-      )}
-      <span className="self-start rounded-lg bg-[#16a34a] group-hover:bg-[#15803d] text-white text-sm font-semibold px-6 py-2.5 transition-colors">
-        {cta}
       </span>
     </Link>
   )

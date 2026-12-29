@@ -1,15 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useRouteContext } from '@tanstack/react-router'
+import { Menu, X } from 'lucide-react'
+import { buttonClass } from '@/components/common/button'
 import { ProfileDropdown } from './profile-dropdown'
 import { MobileNav } from './mobile-nav'
 import { LangToggle } from './lang-toggle'
+import { NAV_LINKS } from './nav-links'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 export function Navbar() {
   const { session } = useRouteContext({ from: '__root__' })
   const { t } = useLanguage()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
 
   // Per-link fill: a circle grows from the middle of the text to the cell edges
   // ('in'); on exit a hole opens in the middle and widens to the edges ('out').
@@ -17,24 +21,36 @@ export function Navbar() {
   const setFill = (to: string, v: 'idle' | 'in' | 'out') =>
     setFillState((p) => (p[to] === v ? p : { ...p, [to]: v }))
 
-  const NAV_LINKS = [
-    { to: '/schools', label: t('nav.schools') },
-    { to: '/quiz', label: t('nav.quiz') },
-    { to: '/open-houses', label: t('nav.openHouses') },
-    { to: '/about', label: t('nav.about') },
-  ]
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setMobileNavOpen(false)
+      menuButtonRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileNavOpen])
 
   return (
-    <header className="sticky top-0 z-[100] bg-[var(--bg-dark)] border-b border-[var(--gold)]/20">
-      <div className="max-w-[1280px] mx-auto px-6 h-[68px] flex items-center justify-between gap-4 relative">
-        <Link to="/" className="font-display text-2xl text-[var(--gold)] whitespace-nowrap">
+    <header
+      data-fi-cover=""
+      className="sticky top-0 z-[100] border-b border-gold/20 bg-forest text-cream [--focus:var(--color-gold)]"
+    >
+      <a
+        href="#content"
+        className="fixed left-4 top-3 z-10 -translate-y-20 rounded-lg bg-gold px-5 py-2.5 font-semibold text-forest focus:translate-y-0"
+      >
+        {t('nav.skip')}
+      </a>
+      <div className="container-page flex h-[68px] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+        <Link to="/" className="justify-self-start whitespace-nowrap font-display text-2xl font-bold text-gold">
           Studie<span className="text-white">4SU</span>
         </Link>
 
-        <nav className="hidden md:flex items-stretch gap-1.5 absolute left-1/2 -translate-x-1/2 h-11">
+        <nav className="hidden h-full items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => {
             const state = fillState[link.to] ?? 'idle'
-            const isIn = state === 'in'
             return (
               <Link
                 key={link.to}
@@ -42,12 +58,8 @@ export function Navbar() {
                 data-fill={state}
                 onMouseEnter={() => setFill(link.to, 'in')}
                 onMouseLeave={() => setFill(link.to, 'out')}
-                onFocus={() => setFill(link.to, 'in')}
-                onBlur={() => setFill(link.to, 'out')}
-                className={`nav-cell relative flex items-center overflow-hidden rounded-xl px-5 text-sm font-medium transition-colors duration-700 motion-reduce:transition-none ${
-                  isIn
-                    ? 'text-[var(--bg-dark)]'
-                    : 'text-white/75 data-[status=active]:text-[var(--gold)]'
+                className={`nav-cell relative flex h-11 items-center overflow-hidden rounded-lg px-5 text-[0.9375rem] font-medium transition-colors duration-200 ${
+                  state === 'in' ? 'text-forest' : 'text-white/80 data-[status=active]:text-gold'
                 }`}
               >
                 <span
@@ -57,53 +69,44 @@ export function Navbar() {
                     if (e.animationName === 'nav-out') setFill(link.to, 'idle')
                   }}
                 />
+                <span className="relative z-10">{t(link.label)}</span>
                 <span
-                  className={`relative z-10 inline-block transition-transform duration-700 ease-out motion-reduce:transition-none ${
-                    isIn ? 'scale-125 font-semibold' : 'scale-100'
-                  }`}
-                >
-                  {link.label}
-                </span>
+                  aria-hidden="true"
+                  className="absolute inset-x-5 bottom-1.5 h-0.5 origin-left scale-x-0 rounded-full bg-gold transition-transform duration-250 [[data-status=active]>&]:scale-x-100"
+                />
               </Link>
             )
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5">
-          <LangToggle />
+        <div className="flex items-center gap-2.5 justify-self-end">
+          <div className="hidden sm:block">
+            <LangToggle />
+          </div>
 
           {session?.user ? (
             <ProfileDropdown user={session.user} />
           ) : (
-            <Link
-              to="/login"
-              className="bg-[var(--gold)] text-[var(--bg-dark)] rounded-lg px-4.5 py-2 text-sm font-semibold hover:opacity-85 transition-opacity"
-            >
+            <Link to="/login" className={buttonClass({ variant: 'gold', size: 'sm' })}>
               {t('nav.login')}
             </Link>
           )}
 
           <button
+            ref={menuButtonRef}
             type="button"
-            onClick={() => setMobileNavOpen(true)}
-            aria-label="Open menu"
-            className="md:hidden text-white p-1.5"
+            onClick={() => setMobileNavOpen((open) => !open)}
+            aria-expanded={mobileNavOpen}
+            aria-controls="mobile-nav"
+            aria-label={t(mobileNavOpen ? 'mobileNav.closeMenu' : 'nav.openMenu')}
+            className="-mr-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-white lg:hidden"
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="3" y1="6" x2="21" y2="6" />
-              <line x1="3" y1="12" x2="21" y2="12" />
-              <line x1="3" y1="18" x2="21" y2="18" />
-            </svg>
+            {mobileNavOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      <MobileNav
-        open={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
-        links={NAV_LINKS}
-        session={session}
-      />
+      <MobileNav open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} session={session} />
     </header>
   )
 }

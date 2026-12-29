@@ -1,33 +1,29 @@
-import { Heart } from 'lucide-react'
+import { IllustrationTile } from '@/components/common/illustration-tile'
+import { useConfusedStickmanAnimation } from '@/hooks/use-state-animation'
 
 interface EmptyStateProps {
   title: string
   description?: string
   action?: React.ReactNode
+  /** Replaces the confused stickman. */
   icon?: React.ReactNode
+  /** The surface this sits on: 'dark' pages or 'light' pages. */
   variant?: 'dark' | 'light'
 }
 
 export function EmptyState({ title, description, action, icon, variant = 'dark' }: EmptyStateProps) {
-  if (variant === 'light') {
-    return (
-      <div className="flex flex-col items-center justify-center gap-3 py-20 text-center">
-        <div className="mb-2 flex items-center justify-center text-[#d1d5db]">
-          {icon ?? <Heart size={56} strokeWidth={1.5} />}
-        </div>
-        <h3 className="font-display text-2xl font-bold text-[#374151]">{title}</h3>
-        {description && <p className="max-w-sm text-[0.95rem] text-[#6b7280]">{description}</p>}
-        {action}
-      </div>
-    )
-  }
+  const stickmanSrc = useConfusedStickmanAnimation(!icon)
+  const dark = variant === 'dark'
+  const art = icon ?? <img src={stickmanSrc} alt="" className="h-28 w-28 object-contain" />
 
   return (
-    <div className="flex flex-col items-center justify-center text-center min-h-[50vh] gap-3 py-10">
-      <img src="/img/stickman-confused1.svg" alt="" aria-hidden="true" className="w-24 h-24 object-contain mb-2 opacity-90" />
-      <h3 className="font-display text-2xl font-bold text-[#faf6ee]">{title}</h3>
-      {description && <p className="text-[#8aab96] max-w-sm">{description}</p>}
-      {action}
+    <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
+      {dark ? <IllustrationTile>{art}</IllustrationTile> : <div aria-hidden="true">{art}</div>}
+      <h3 className={`mt-5 font-display text-2xl font-bold ${dark ? 'text-cream' : 'text-ink'}`}>{title}</h3>
+      {description && (
+        <p className={`mt-2 max-w-md leading-relaxed ${dark ? 'text-sage' : 'text-ink-muted'}`}>{description}</p>
+      )}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   )
 }

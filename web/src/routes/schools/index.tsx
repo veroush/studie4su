@@ -1,16 +1,23 @@
-﻿import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
-import { Navbar } from "@/components/layout/navbar"
-import { Footer } from "@/components/layout/footer"
-import { PageTitleSection } from "@/components/schools/page-title-section"
-import { SearchBar } from "@/components/schools/search-bar"
-import { SchoolFilters } from "@/components/schools/school-filters"
+import { Button } from "@/components/common/button"
+import { EmptyState } from "@/components/common/empty-state"
+import { LoadingState } from "@/components/common/loading-state"
+import { PageHeader } from "@/components/common/page-header"
+import { PageShell } from "@/components/layout/page-shell"
 import { SchoolCard } from "@/components/schools/school-card"
-import { useChaserRunnerAnimation, useConfusedStickmanAnimation } from "@/hooks/use-state-animation"
+import { NO_FILTERS, SchoolToolbar } from "@/components/schools/school-toolbar"
+import { usePageTitle } from "@/hooks/use-page-title"
 import { useLanguage } from "@/lib/i18n/language-context"
+import { pageHead } from "@/lib/page-head"
+import { schoolPlaces, schoolTypeLabel } from "@/lib/school"
 
-export const Route = createFileRoute("/schools/")({ component: SchoolsPage })
+export const Route = createFileRoute("/schools/")({
+  head: () =>
+    pageHead("Alle scholen", "Alle universiteiten en hbo-scholen in Suriname, met hun opleidingen, contactgegevens en open dagen."),
+  component: SchoolsPage,
+})
 
 interface School {
   id: string
@@ -26,6 +33,7 @@ interface School {
 
 function SchoolsPage() {
   const { t, lang } = useLanguage()
+  usePageTitle(`${t("schools.pageTitle")} ${t("schools.pageTitleHighlight")}`)
   const { data: schools, isLoading, isError } = useQuery({
     queryKey: ["schools"],
     queryFn: async (): Promise<School[]> => {
@@ -35,117 +43,94 @@ function SchoolsPage() {
     },
   })
 
-  const [search, setSearch] = useState("")
-  const [filters, setFilters] = useState({ type: "", location: "", level: "" })
-  const { chaserSrc, runnerSrc } = useChaserRunnerAnimation(isLoading)
+  const [filters, setFilters] = useState(NO_FILTERS)
 
-  // Real data has no separate "level" field - v1 read the same `type`
-  // field for both the Type and Niveau dropdowns, so we replicate that
-  // (options are identical for both, matching v1's actual behavior).
-  const typeOptions = useMemo(() => {
+  const types = useMemo(() => {
     const unique = Array.from(new Set((schools ?? []).map((s) => s.type).filter(Boolean)))
-    return unique.sort().map((type) => ({ value: type, label: type }))
-  }, [schools])
+    return unique.sort().map((type) => ({ value: type, label: schoolTypeLabel(type, t) }))
+  }, [schools, t])
 
-  const locationOptions = useMemo(() => {
-    const unique = Array.from(
-      new Set((schools ?? []).map((s) => s.location).filter((loc): loc is string => Boolean(loc))),
-    )
-    return unique.sort().map((loc) => ({ value: loc, label: loc }))
-  }, [schools])
+  // Every school has its own street address, so the filter works on the town.
+  const places = useMemo(
+    () => Array.from(new Set((schools ?? []).flatMap((s) => schoolPlaces(s.location)))).sort(),
+    [schools],
+  )
 
   const filtered = useMemo(() => {
-    if (!schools) return []
-    const term = search.trim().toLowerCase()
-    return schools.filter((school) => {
+    const term = filters.search.trim().toLowerCase()
+    return (schools ?? []).filter((school) => {
       if (filters.type && school.type !== filters.type) return false
-      if (filters.level && school.type !== filters.level) return false
-      if (filters.location && school.location !== filters.location) return false
-      if (term && !school.name.toLowerCase().includes(term)) return false
-      return true
+      if (filters.place && !schoolPlaces(school.location).includes(filters.place)) return false
+      return !term || `${school.name} ${school.shortName ?? ""}`.toLowerCase().includes(term)
     })
-  }, [schools, search, filters])
-
-  const stickmanSrc = useConfusedStickmanAnimation(isError || (!isLoading && filtered.length === 0))
+  }, [schools, filters])
 
   return (
-    <div>
-      <Navbar />
+    <PageShell>
+      <PageHeader
+        title={t("schools.pageTitle")}
+        highlight={t("schools.pageTitleHighlight")}
+        subtitle={t("schools.pageDescription")}
+        illustration={
+          <>
+            <img src="/img/scholen_stickman1.5.png" alt="" className="h-28 w-auto lg:h-32" />
+            <img src="/img/scholen_stickman2.5.png" alt="" className="h-28 w-auto lg:h-32" />
+          </>
+        }
+        overlap
+      />
 
-      <div className="bg-gradient-to-br from-[#F3F4F6] via-[#eefbf3] to-[#fbecb8] min-h-screen">
-        <main className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <PageTitleSection
-            title={t('schools.pageTitle')}
-            description={t('schools.pageDescription')}
-          />
+      <div className="container-page pb-20 md:pb-28">
+        <div className="relative -mt-12">
+          <SchoolToolbar value={filters} onChange={setFilters} types={types} places={places} />
+        </div>
 
-          <SearchBar value={search} onChange={setSearch} />
+        {isLoading && <LoadingState variant="light" message={t("schools.loading")} />}
 
-          <SchoolFilters
-            value={filters}
-            onChange={setFilters}
-            typeOptions={typeOptions}
-            locationOptions={locationOptions}
-            levelOptions={typeOptions}
-          />
+        {isError && (
+          <EmptyState variant="light" title={t("schools.couldNotLoad")} description={t("common.tryAgainLater")} />
+        )}
 
-          {!isLoading && !isError && (
-            <p className="text-sm text-[#6b7280] mb-6 animate-[fadeIn_0.3s_ease]">
-              <strong className="text-[#16a34a]">{filtered.length}</strong>{" "}
-              {t(filtered.length === 1 ? 'schools.resultsFoundSuffixOne' : 'schools.resultsFoundSuffixMany')}
+        {!isLoading && !isError && (
+          <>
+            <p role="status" className="mb-5 mt-8 text-ink-muted">
+              <strong className="text-ink">{filtered.length}</strong>{" "}
+              {t(filtered.length === 1 ? "schools.resultsFoundSuffixOne" : "schools.resultsFoundSuffixMany")}
             </p>
-          )}
 
-          {isLoading && (
-            <div className="text-center py-16 text-[#6b7280]">
-              <div className="relative w-full max-w-[380px] h-40 mx-auto mb-4">
-                <img src={chaserSrc} alt="" className="absolute bottom-[18px] left-[30px] w-[92px] h-[92px] object-contain" />
-                <img src={runnerSrc} alt="" className="absolute bottom-[18px] left-[170px] w-[92px] h-[92px] object-contain" />
+            {filtered.length === 0 ? (
+              <EmptyState
+                variant="light"
+                title={t("schools.noResults")}
+                description={t("schools.noResultsDesc")}
+                action={
+                  <Button variant="outline" onClick={() => setFilters(NO_FILTERS)}>
+                    {t("schools.clearFilters")}
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {filtered.map((school) => (
+                  <SchoolCard
+                    key={school.id}
+                    school={{
+                      id: school.id,
+                      name: school.name,
+                      shortName: school.shortName,
+                      type: school.type,
+                      location: school.location,
+                      imageUrl: school.imageUrl,
+                      programCount: school._count.programs,
+                    }}
+                    description={(lang === "en" ? school.descriptionEn || school.description : school.description) || t("schools.defaultDescription")}
+                  />
+                ))}
               </div>
-              <p className="text-[0.95rem]">{t('schools.loading')}</p>
-            </div>
-          )}
-
-          {isError && (
-            <div className="text-center py-16 text-[#6b7280]">
-              <img src={stickmanSrc} alt="" className="w-[100px] h-auto mx-auto mb-4" />
-              <h3 className="font-display text-lg text-[#111827] mb-1">{t('schools.couldNotLoad')}</h3>
-              <p className="text-sm">{t('schools.checkServer')}</p>
-            </div>
-          )}
-
-          {!isLoading && !isError && filtered.length === 0 && (
-            <div className="text-center py-16 text-[#6b7280]">
-              <img src={stickmanSrc} alt="" className="w-[100px] h-auto mx-auto mb-4" />
-              <p className="text-[0.95rem]">{t('schools.noResults')}</p>
-            </div>
-          )}
-
-          {!isLoading && !isError && filtered.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-24">
-              {filtered.map((school) => (
-                <SchoolCard
-                  key={school.id}
-                  variant="grid"
-                  school={{
-                    id: school.id,
-                    name: school.name,
-                    shortName: school.shortName,
-                    type: school.type,
-                    location: school.location,
-                    imageUrl: school.imageUrl,
-                    programCount: school._count.programs,
-                  }}
-                  description={(lang === 'en' ? school.descriptionEn || school.description : school.description) || t('schools.defaultDescription')}
-                />
-              ))}
-            </div>
-          )}
-        </main>
+            )}
+          </>
+        )}
       </div>
-
-      <Footer />
-
-      </div>
+    </PageShell>
   )
 }

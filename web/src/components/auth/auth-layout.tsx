@@ -1,4 +1,8 @@
+import { Link } from '@tanstack/react-router'
+
 interface AuthLayoutProps {
+  title: string
+  subtitle: string
   quote?: {
     text: string
     book: string
@@ -7,23 +11,39 @@ interface AuthLayoutProps {
   children: React.ReactNode
 }
 
-// No Navbar/Footer on auth pages per the component spec.
-export function AuthLayout({ quote, children }: AuthLayoutProps) {
+// No Navbar/Footer on auth pages per the component spec. The wordmark leads home.
+export function AuthLayout({ title, subtitle, quote, children }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-[#effaf2] via-white to-[#f5fff7]">
-      <div className="mx-auto flex max-w-[1100px] items-center justify-center gap-12 px-5 py-10 lg:justify-between">
+    <div className="flex min-h-svh flex-col lg:grid lg:grid-cols-[1fr_1.15fr]">
+      <aside className="surface-dark flex flex-col px-5 py-4 md:px-8 lg:px-14 lg:py-10 xl:px-20">
+        <Link to="/" className="self-start font-display text-2xl font-bold text-white no-underline">
+          <span className="text-gold">Studie</span>4SU
+        </Link>
         {quote && (
-          <section className="hidden lg:block flex-1 max-w-[460px]">
-            <p className="font-display text-[clamp(1.5rem,4vw,2.2rem)] italic mb-4 text-[#111827]">
+          <figure className="my-auto hidden max-w-[32rem] py-12 lg:block">
+            <img
+              src="/img/stickman-following2.svg"
+              alt=""
+              className="h-44 w-44 rounded-2xl bg-cream object-contain p-4"
+            />
+            <blockquote className="mt-10 text-balance font-display text-title font-bold text-cream">
               {quote.text}
-            </p>
-            <p className="my-1 text-[#4b5563]">{quote.book}</p>
-            <p className="my-1 text-[#4b5563]">{quote.author}</p>
-          </section>
+            </blockquote>
+            <figcaption className="mt-6 border-l-2 border-gold pl-4 leading-relaxed text-sage">
+              <cite className="block not-italic text-cream">{quote.book}</cite>
+              {quote.author}
+            </figcaption>
+          </figure>
         )}
+      </aside>
 
-        <div className="w-full max-w-[430px]">{children}</div>
-      </div>
+      <main id="content" className="surface-light flex flex-1 justify-center px-5 py-10 md:px-8 lg:items-center lg:py-14">
+        <div className="w-full max-w-[26rem]">
+          <h1 className="font-display text-title font-bold">{title}</h1>
+          <p className="mb-8 mt-2 leading-relaxed text-ink-muted">{subtitle}</p>
+          {children}
+        </div>
+      </main>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 // Ported 1:1 from v1 quiz.js — HEADER_ANIMATIONS
 export const HEADER_ANIMATIONS = {
@@ -82,6 +83,7 @@ export function useLoopingFrameAnimator(fps = 8) {
   }
 
   useEffect(() => {
+    if (prefersReducedMotion()) return
     const ms = Math.round(1000 / fps)
     const id = window.setInterval(() => {
       const frames = framesRef.current

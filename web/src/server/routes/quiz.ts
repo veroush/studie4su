@@ -1,12 +1,22 @@
 import { type Context, Hono } from "hono";
 
 import { prisma } from "../../db";
+import {
+	emptyProfile,
+	matchPct,
+	type Profile,
+	rank,
+	reasonsFor,
+	selectResults,
+} from "../ai-quiz/engine";
+import { diplomaLevel, indexPrograms } from "../ai-quiz/facets";
 
 type Cluster = "TECH" | "MED" | "BUS" | "SOC" | "EDU" | "SCI" | "LAW";
 type ClusterScores = Record<Cluster, number>;
 type ClusterWeights = Partial<ClusterScores>;
 type JsonObject = Record<string, unknown>;
 type QuizAnswers = {
+	diplomas?: string[];
 	interests?: string[];
 	subjectStrengths?: string[];
 	certificates?: string[];
@@ -52,6 +62,7 @@ const toStringArray = (value: unknown): string[] =>
 const toQuizAnswers = (value: unknown): QuizAnswers => {
 	const input = (value && typeof value === "object" ? value : {}) as JsonObject;
 	return {
+		diplomas: toStringArray(input.diplomas),
 		interests: toStringArray(input.interests),
 		subjectStrengths: toStringArray(input.subjectStrengths),
 		certificates: toStringArray(input.certificates),
@@ -284,7 +295,7 @@ quizRoutes.post("/submit-profile", async (c) => {
      },
      lang: 'nl' | 'en'   (optional, for translated reason labels)
    }
-   Returns: top 5 programs from DB with match % and reasons
+   Returns: 3 to 5 programs from DB with match % and reasons
 ============================================================= */
 
 // Maps each answer value to cluster point weights.
@@ -298,20 +309,20 @@ const ANSWER_WEIGHTS: Record<string, ClusterWeights> = {
 	"Gezondheidszorg en medisch": { MED: 3 },
 	"Economie en business": { BUS: 3 },
 	"Onderwijs en jongeren": { EDU: 3 },
-	"Natuur en milieu": { SCI: 3 },
+	"Natuur en milieu": { SCI: 3, TECH: 3 }, // Milieuwetenschappen staat ook in TECH
 	"Recht en bestuur": { LAW: 3 },
 	"Kunst en creatief": { SOC: 2 },
-	"Landbouw en biologie": { SCI: 2, TECH: 1 },
+	"Landbouw en biologie": { TECH: 2, SCI: 2 }, // landbouwopleidingen staan in TECH
 	"Sociale wetenschappen en hulpverlening": { SOC: 3 },
 	// EN
 	"Technology and computers": { TECH: 3 },
 	"Healthcare and medical": { MED: 3 },
 	"Economics and business": { BUS: 3 },
 	"Education and youth": { EDU: 3 },
-	"Nature and environment": { SCI: 3 },
+	"Nature and environment": { SCI: 3, TECH: 3 },
 	"Law and governance": { LAW: 3 },
 	"Art and creative work": { SOC: 2 },
-	"Agriculture and biology": { SCI: 2, TECH: 1 },
+	"Agriculture and biology": { TECH: 2, SCI: 2 },
 	"Social sciences and welfare": { SOC: 3 },
 
 	// ── subjectStrengths ───────────────────────────────────────
@@ -344,18 +355,18 @@ const ANSWER_WEIGHTS: Record<string, ClusterWeights> = {
 	"Gezondheidszorg en Medisch": { MED: 5 },
 	"Business en Economie": { BUS: 5 },
 	"Onderwijs en Pedagogie": { EDU: 5 },
-	"Natuur- en Milieuwetenschappen": { SCI: 5 },
+	"Natuur- en Milieuwetenschappen": { SCI: 5, TECH: 4 },
 	"Recht en Bestuur": { LAW: 5 },
-	"Landbouw en Biologie": { SCI: 4, TECH: 1 },
+	"Landbouw en Biologie": { TECH: 4, SCI: 3 },
 	"Sociale Wetenschappen": { SOC: 5 },
 	// EN
 	"ICT and Technology": { TECH: 5 },
 	"Healthcare and Medical": { MED: 5 },
 	"Business and Economics": { BUS: 5 },
 	"Education and Pedagogy": { EDU: 5 },
-	"Natural and Environmental Sciences": { SCI: 5 },
+	"Natural and Environmental Sciences": { SCI: 5, TECH: 4 },
 	"Law and Governance": { LAW: 5 },
-	"Agriculture and Biology": { SCI: 4, TECH: 1 },
+	"Agriculture and Biology": { TECH: 4, SCI: 3 },
 	"Social Sciences": { SOC: 5 },
 
 	// ── certificates ───────────────────────────────────────────
@@ -409,67 +420,181 @@ const ANSWER_WEIGHTS: Record<string, ClusterWeights> = {
 	"By completing tasks independently": { TECH: 1, SCI: 1 },
 };
 
-// Reason labels per cluster, bilingual
-const CLUSTER_REASONS: Record<"nl" | "en", Record<Cluster, string>> = {
-	nl: {
-		TECH: "Past bij jouw interesse in technologie en exacte vakken",
-		MED: "Past bij jouw interesse in gezondheidszorg en biologie",
-		BUS: "Past bij jouw interesse in economie en bedrijfskunde",
-		SOC: "Past bij jouw sociale interesses en communicatieve vaardigheden",
-		EDU: "Past bij jouw interesse in onderwijs en het werken met mensen",
-		SCI: "Past bij jouw interesse in wetenschap en natuur",
-		LAW: "Past bij jouw interesse in recht en bestuur",
-	},
-	en: {
-		TECH: "Matches your interest in technology and exact sciences",
-		MED: "Matches your interest in healthcare and biology",
-		BUS: "Matches your interest in economics and business",
-		SOC: "Matches your social interests and communication skills",
-		EDU: "Matches your interest in education and working with people",
-		SCI: "Matches your interest in science and nature",
-		LAW: "Matches your interest in law and governance",
-	},
-};
+// Clusters are coarse (TECH covers ICT, civil engineering and agriculture), so each
+// answer also points to topics from the AI quiz (ai-quiz/facets.ts). Programs are matched
+// on both. New programs only need to be recognised there, not here.
+// [NL answer, EN answer, topics]. The texts must match the database, like ANSWER_WEIGHTS.
+const FACET_ANSWERS: [
+	nl: string,
+	en: string,
+	topics: Record<string, number>,
+][] = [
+	// ── interests ──────────────────────────────────────────────
+	["Technologie en computers", "Technology and computers", { computers: 2 }],
+	[
+		"Gezondheidszorg en medisch",
+		"Healthcare and medical",
+		{ health: 2, people: 1 },
+	],
+	[
+		"Economie en business",
+		"Economics and business",
+		{ business: 1, economics: 1 },
+	],
+	["Onderwijs en jongeren", "Education and youth", { teaching: 2, people: 1 }],
+	[
+		"Natuur en milieu",
+		"Nature and environment",
+		{ environment: 2, biology: 1 },
+	],
+	["Recht en bestuur", "Law and governance", { law: 2, government: 1 }],
+	[
+		// Extra weight: "field you want to work in" has no art option to add to it.
+		"Kunst en creatief",
+		"Art and creative work",
+		{ art: 4, music: 4, media: 2, creative: 1 },
+	],
+	[
+		"Landbouw en biologie",
+		"Agriculture and biology",
+		{ agriculture: 2, biology: 1, animals: 1 },
+	],
+	[
+		"Sociale wetenschappen en hulpverlening",
+		"Social sciences and welfare",
+		{ society: 2, psychology: 1, people: 1 },
+	],
+	// ── subjectStrengths ───────────────────────────────────────
+	// Heavy enough that "teacher + biology" ranks the biology teacher program first.
+	["Wiskunde", "Mathematics", { math: 3 }],
+	[
+		"Informatica / Computer Science",
+		"Computer Science / ICT",
+		{ computers: 3, data: 3 },
+	],
+	["Biologie", "Biology", { biology: 3 }],
+	["Scheikunde", "Chemistry", { chemistry: 3 }],
+	["Natuur- en Scheikunde", "Physics", { physics: 3, chemistry: 3 }],
+	["Economie", "Economics", { economics: 3, finance: 3 }],
+	["Geschiedenis", "History", { history: 3 }],
+	[
+		"Talen (Nederlands, Engels)",
+		"Languages (Dutch, English)",
+		{ language: 3, media: 3 },
+	],
+	["Aardrijkskunde", "Geography", { earth: 3, environment: 3 }],
+	["Maatschappijleer", "Social Studies", { society: 3, government: 3 }],
+	// ── preferredField ─────────────────────────────────────────
+	["ICT en Technologie", "ICT and Technology", { computers: 3 }],
+	["Gezondheidszorg en Medisch", "Healthcare and Medical", { health: 3 }],
+	[
+		"Business en Economie",
+		"Business and Economics",
+		{ business: 3, economics: 1 },
+	],
+	["Onderwijs en Pedagogie", "Education and Pedagogy", { teaching: 3 }],
+	[
+		"Natuur- en Milieuwetenschappen",
+		"Natural and Environmental Sciences",
+		{ environment: 3, research: 1 },
+	],
+	["Recht en Bestuur", "Law and Governance", { law: 3, government: 1 }],
+	[
+		"Landbouw en Biologie",
+		"Agriculture and Biology",
+		{ agriculture: 3, biology: 1 },
+	],
+	["Sociale Wetenschappen", "Social Sciences", { society: 3, psychology: 1 }],
+	// ── certificates ───────────────────────────────────────────
+	[
+		"ICT certificaten (bijv. CISCO, CompTIA)",
+		"ICT certificates (e.g. CISCO, CompTIA)",
+		{ computers: 1 },
+	],
+	[
+		"Talenopleidingen (bijv. Engels, Spaans)",
+		"Language courses (e.g. English, Spanish)",
+		{ language: 1 },
+	],
+	[
+		"Bedrijfskunde / Management cursus",
+		"Business / Management course",
+		{ business: 1 },
+	],
+	["Gezondheidszorg cursus", "Healthcare course", { health: 1 }],
+	[
+		"Technische cursus (bijv. lassen, elektra)",
+		"Technical course (e.g. welding, electrical)",
+		{ electro: 1, machines: 1, construction: 1 },
+	],
+	[
+		"Landbouw / Natuur cursus",
+		"Agriculture / Nature course",
+		{ agriculture: 1 },
+	],
+	[
+		"Juridische / Bestuurskunde cursus",
+		"Legal / Public Administration course",
+		{ law: 1 },
+	],
+	[
+		"Onderwijscursus / Pedagogie",
+		"Education course / Pedagogy",
+		{ teaching: 1 },
+	],
+	// ── careerDirection ────────────────────────────────────────
+	[
+		"Hoog salaris en carrièremogelijkheden",
+		"High salary and career opportunities",
+		{ finance: 1, leadership: 1 },
+	],
+	[
+		"Mensen helpen en sociaal werk doen",
+		"Helping people and social work",
+		{ people: 1, society: 1 },
+	],
+	[
+		"Creatief en innovatief werk",
+		"Creative and innovative work",
+		{ creative: 1, entrepreneur: 1 },
+	],
+	[
+		"Maatschappelijke impact maken",
+		"Making a social impact",
+		{ society: 1, government: 1 },
+	],
+	[
+		"Ondernemerschap en vrijheid",
+		"Entrepreneurship and freedom",
+		{ entrepreneur: 2 },
+	],
+];
+const ANSWER_FACETS = new Map(
+	FACET_ANSWERS.flatMap(([nl, en, topics]) => [
+		[nl, topics] as const,
+		[en, topics] as const,
+	]),
+);
 
-// Keywords used to re-rank programs *within* a cluster by how closely
-// their name/description match the specific field the student picked.
-// Clusters are coarse (e.g. TECH covers ICT, civil engineering, and
-// agriculture), so without this, an unrelated program tagged with the
-// same cluster can outrank the actual best match.
-const PREFERRED_FIELD_KEYWORDS: Record<string, string[]> = {
-	"ICT en Technologie": ["ict", "informatica", "computer", "software", "technologie", "communicatie"],
-	"ICT and Technology": ["ict", "informatica", "computer", "software", "technologie", "communicatie"],
-	"Gezondheidszorg en Medisch": ["gezondheid", "medisch", "geneeskunde", "fysiotherapie", "zorg"],
-	"Healthcare and Medical": ["gezondheid", "medisch", "geneeskunde", "fysiotherapie", "zorg", "health"],
-	"Business en Economie": ["economie", "bedrijfskunde", "business", "management", "finance", "accounting", "marketing"],
-	"Business and Economics": ["economie", "bedrijfskunde", "business", "management", "finance", "accounting", "marketing"],
-	"Onderwijs en Pedagogie": ["onderwijs", "pedagogi", "leraren", "educat"],
-	"Education and Pedagogy": ["onderwijs", "pedagogi", "leraren", "educat"],
-	"Natuur- en Milieuwetenschappen": ["milieu", "natuurkunde", "scheikunde", "biologie", "wetenschap"],
-	"Natural and Environmental Sciences": ["milieu", "natuurkunde", "scheikunde", "biologie", "wetenschap", "science"],
-	"Recht en Bestuur": ["recht", "rechtswetenschap", "bestuur", "governance"],
-	"Law and Governance": ["recht", "rechtswetenschap", "bestuur", "governance", "law"],
-	"Landbouw en Biologie": ["landbouw", "agrarisch", "agro", "biologie"],
-	"Agriculture and Biology": ["landbouw", "agrarisch", "agro", "biologie", "agri"],
-	"Sociale Wetenschappen": ["sociolog", "psycholog", "sociaal", "maatschapp"],
-	"Social Sciences": ["sociolog", "psycholog", "sociaal", "maatschapp", "social"],
-};
-
-// Counts how many of the preferred field's keywords appear in a program's
-// name or description (case-insensitive). Higher = more relevant.
-function computeProgramRelevance(
-	program: { name: string; description: string | null },
-	preferredField: string | undefined,
-): number {
-	if (!preferredField) return 0;
-	const keywords = PREFERRED_FIELD_KEYWORDS[preferredField];
-	if (!keywords || keywords.length === 0) return 0;
-
-	const haystack = `${program.name} ${program.description ?? ""}`.toLowerCase();
-	return keywords.reduce(
-		(count, kw) => (haystack.includes(kw) ? count + 1 : count),
-		0,
-	);
+/** Turns the answers into the profile that the AI quiz engine ranks programs with. */
+function buildProfile(
+	scores: ClusterScores,
+	allAnswers: string[],
+	diplomas: string[],
+): Profile {
+	const profile: Profile = {
+		...emptyProfile(),
+		c: { ...scores },
+		level: Math.max(0, ...diplomas.map(diplomaLevel)),
+	};
+	for (const answer of allAnswers) {
+		for (const [topic, pts] of Object.entries(
+			ANSWER_FACETS.get(answer) ?? {},
+		)) {
+			profile.fPos[topic] = (profile.fPos[topic] ?? 0) + pts;
+		}
+	}
+	return profile;
 }
 
 quizRoutes.post("/recommend", async (c) => {
@@ -505,117 +630,48 @@ quizRoutes.post("/recommend", async (c) => {
 			}
 		});
 
-		// ── 2. Rank clusters by score ─────────────────────────────
-		const totalScore = Object.values(scores).reduce((a, b) => a + b, 0) || 1;
-		const rankedClusters = (Object.entries(scores) as [Cluster, number][])
-			.sort(([, a], [, b]) => b - a)
-			.filter(([, score]) => score > 0);
-
+		// ── 2. Find the strongest cluster ─────────────────────────
 		// If somehow all scores are 0 (all answers skipped), fall back to TECH
-		if (rankedClusters.length === 0) {
-			rankedClusters.push(["TECH", 1]);
-		}
+		const ranking = { ...scores };
+		if (Object.values(ranking).every((score) => score === 0)) ranking.TECH = 1;
+		const topCluster = (Object.keys(ranking) as Cluster[]).reduce((a, b) =>
+			ranking[a] >= ranking[b] ? a : b,
+		);
 
-		// ── 3. Calculate how many slots each cluster gets (total 5) ──
-		// Top cluster always gets at least 2 slots.
-		// Rest are distributed proportionally by score.
-		const TOTAL_SLOTS = 5;
-		const clusterSlots: Partial<Record<Cluster, number>> = {};
-
-		// Give top cluster its guaranteed minimum
-		clusterSlots[rankedClusters[0][0]] = 2;
-		const slotsLeft = TOTAL_SLOTS - 2;
-
-		// Distribute remaining slots proportionally among runner-ups
-		const runnerUps = rankedClusters.slice(1);
-		const runnerUpTotal = runnerUps.reduce((sum, [, s]) => sum + s, 0) || 1;
-
-		runnerUps.forEach(([cluster, score]) => {
-			const share = Math.round((score / runnerUpTotal) * slotsLeft);
-			clusterSlots[cluster] = share;
+		// ── 3. Rank all programs from the DB on this profile ──────
+		// Same matching as the AI quiz: cluster + topics, minus a penalty for programs
+		// above the student's level. Other clusters show up when they come close.
+		const programs = await db.studyProgram.findMany({
+			include: {
+				school: { select: { id: true, name: true, shortName: true } },
+			},
+			take: 500,
 		});
+		const profile = buildProfile(
+			ranking,
+			allAnswers,
+			quizAnswers.diplomas ?? [],
+		);
+		const picks = selectResults(rank(profile, indexPrograms(programs)));
 
-		// Fix rounding: make sure total is exactly 5
-		const assigned = Object.values(clusterSlots).reduce((a, b) => a + b, 0);
-		if (assigned < TOTAL_SLOTS) {
-			clusterSlots[rankedClusters[0][0]] =
-				(clusterSlots[rankedClusters[0][0]] ?? 0) + TOTAL_SLOTS - assigned;
-		}
-
-		// ── 4. Fetch programs per cluster from DB ─────────────────
-		const results: JsonObject[] = [];
-		const usedIds = new Set<string>();
-
-		for (const [cluster, slots] of Object.entries(clusterSlots) as [
-			Cluster,
-			number,
-		][]) {
-			if (slots <= 0) continue;
-
-			const clusterPrograms = await db.studyProgram.findMany({
-				where: { cluster },
-				include: {
-					school: { select: { id: true, name: true, shortName: true } },
-				},
-				take: 50, // fetch a wide pool so relevance sorting below has room to work
-			});
-
-			// Re-rank by relevance to the student's specific preferred field —
-			// the cluster alone isn't precise enough (e.g. TECH spans ICT,
-			// civil engineering, and agriculture).
-			const programs = [...clusterPrograms].sort(
-				(a, b) =>
-					computeProgramRelevance(b, quizAnswers.preferredField) -
-					computeProgramRelevance(a, quizAnswers.preferredField),
-			);
-
-			for (const program of programs) {
-				if (usedIds.has(program.id)) continue;
-				if (results.length >= TOTAL_SLOTS) break;
-				usedIds.add(program.id);
-
-				// Calculate match % for this program
-				// Based on how dominant its cluster was
-				const clusterScore = scores[cluster] || 0;
-				const matchPct = Math.min(
-					98,
-					Math.round(40 + (clusterScore / totalScore) * 58),
-				);
-
-				const reasons =
-					lang === "en"
-						? [CLUSTER_REASONS.en[cluster] || "General match with your profile"]
-						: [
-								CLUSTER_REASONS.nl[cluster] ||
-									"Algemene match met jouw profiel",
-							];
-
-				results.push({
-					id: program.id,
-					title: program.name,
-					school: program.school.name,
-					schoolId: program.school.id,
-					description: program.description || "",
-					requiredLevel: program.levelRequired || "",
-					duration: program.duration || "",
-					tuitionCost: program.tuitionCost || "",
-					cluster: program.cluster,
-					match: matchPct,
-					reasons,
-				});
-
-				if (results.length >= TOTAL_SLOTS) break;
-			}
-
-			if (results.length >= TOTAL_SLOTS) break;
-		}
-
-		// ── 5. Return results ─────────────────────────────────────
+		// ── 4. Return results ─────────────────────────────────────
 		return c.json({
 			success: true,
 			scores,
-			topCluster: rankedClusters[0][0],
-			results,
+			topCluster,
+			results: picks.map((pick) => ({
+				id: pick.program.id,
+				title: pick.program.name,
+				school: pick.program.school?.name ?? "",
+				schoolId: pick.program.school?.id ?? "",
+				description: pick.program.description || "",
+				requiredLevel: pick.program.levelRequired || "",
+				duration: pick.program.duration || "",
+				tuitionCost: pick.program.tuitionCost || "",
+				cluster: pick.program.cluster,
+				match: matchPct(pick.score),
+				reasons: reasonsFor(pick, profile, lang === "en" ? "en" : "nl"),
+			})),
 		});
 	} catch (err) {
 		console.error("Error in POST /api/quiz/recommend:", err);

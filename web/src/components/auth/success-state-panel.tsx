@@ -1,3 +1,5 @@
+import { Check } from 'lucide-react'
+
 interface SuccessStatePanelProps {
   title: string
   description?: string
@@ -6,25 +8,13 @@ interface SuccessStatePanelProps {
 
 export function SuccessStatePanel({ title, description, action }: SuccessStatePanelProps) {
   return (
-    <div role="status" className="flex flex-col items-center gap-2 py-6 text-center">
-      <div className="grid h-14 w-14 place-items-center rounded-full bg-[#effcf3] text-[#2fa84f]">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-7 w-7"
-          aria-hidden="true"
-        >
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
+    <div role="status" className="rounded-2xl border border-cream-line bg-white p-7">
+      <div className="grid h-12 w-12 place-items-center rounded-full bg-green-tint text-green-deep">
+        <Check size={24} aria-hidden="true" />
       </div>
-      <h2 className="font-display text-xl text-[#111827]">{title}</h2>
-      {description && <p className="text-[#6b7280]">{description}</p>}
-      {action}
+      <h2 className="mt-4 font-display text-card font-bold">{title}</h2>
+      {description && <p className="mt-1.5 leading-relaxed text-ink-muted">{description}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { useEffect } from 'react'
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import { LanguageProvider } from '@/lib/i18n/language-context'
+import { ToastHost } from '@/components/common/toast'
 import { ScrollProgress } from '@/components/common/scroll-progress'
 import { ChatWidget } from '@/components/ai/chat-widget'
 
@@ -40,10 +41,23 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: 'Studie4SU: vind jouw studie in Suriname',
+      },
+      {
+        name: 'description',
+        content:
+          'Vergelijk scholen en opleidingen in Suriname, bekijk open dagen en doe de gratis studiekeuzequiz.',
+      },
+      {
+        name: 'theme-color',
+        content: '#0d2b1f',
       },
     ],
     links: [
+      {
+        rel: 'manifest',
+        href: '/manifest.json',
+      },
       {
         rel: 'stylesheet',
         href: appCss,
@@ -79,7 +93,7 @@ function VisitPing() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="nl">
       <head>
         <HeadContent />
       </head>
@@ -88,6 +102,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           {children}
           <VisitPing />
           <ScrollProgress />
+          <ToastHost />
           <ChatWidget />
         <TanStackDevtools
           config={{

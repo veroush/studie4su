@@ -11,9 +11,14 @@ import { LanguageToggle } from '@/components/settings/language-toggle'
 import { ToggleList } from '@/components/settings/toggle-switch'
 import { PasswordChangeForm } from '@/components/settings/password-change-form'
 import { DangerZoneCard } from '@/components/settings/danger-zone-card'
-import { Toast } from '@/components/common/toast'
-import { Navbar } from '@/components/layout/navbar'
+import { Breadcrumb } from '@/components/common/breadcrumb'
+import { Button } from '@/components/common/button'
+import { TextField } from '@/components/common/text-field'
+import { showToast as notify } from '@/components/common/toast'
+import { PageShell } from '@/components/layout/page-shell'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { useLanguage } from '@/lib/i18n/language-context'
+import { pageHead } from '@/lib/page-head'
 
 export const Route = createFileRoute('/settings')({
   beforeLoad: async () => {
@@ -23,12 +28,14 @@ export const Route = createFileRoute('/settings')({
     }
     return { user: session.user }
   },
+  head: () => pageHead('Instellingen'),
   component: Settings,
 })
 
 function Settings() {
   const { user } = Route.useRouteContext()
   const { t } = useLanguage()
+  usePageTitle(t('settingsPage.title'))
 
   const SECTIONS = [
     { id: 'profile', label: t('settingsPage.sectionProfile'), icon: User },
@@ -49,9 +56,8 @@ function Settings() {
   const [pwPending, setPwPending] = useState(false)
   const [pwFeedback, setPwFeedback] = useState<{ text: string; ok: boolean } | null>(null)
 
-  const [toast, setToast] = useState({ message: '', visible: false })
   function showToast(message: string) {
-    setToast({ message, visible: true })
+    notify({ message })
   }
 
   async function handleAvatarSelect(id: string) {
@@ -101,23 +107,18 @@ function Settings() {
   }
 
   return (
-    <>
-      <Navbar />
-      <main className="min-h-[calc(100vh-128px)] px-6 py-12">
-      <div className="mx-auto max-w-[1100px]">
+    <PageShell surface="dark">
+      <div className="container-page py-9 md:py-12">
         <div className="mb-10">
-          <div className="mb-2 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <a href="/" className="hover:text-[var(--gold)] transition-colors">
-              Home
-            </a>
-            <span>›</span>
-            <span>{t('settingsPage.breadcrumb')}</span>
-          </div>
-          <h1 className="font-display text-3xl font-bold text-white mb-1.5">{t('settingsPage.title')}</h1>
-          <p className="text-[var(--text-muted)]">{t('settingsPage.subtitle')}</p>
+          <Breadcrumb
+            items={[{ label: t('common.home'), to: '/' }, { label: t('settingsPage.breadcrumb') }]}
+            className="mb-4"
+          />
+          <h1 className="font-display text-title font-bold text-cream">{t('settingsPage.title')}</h1>
+          <p className="mt-2 text-sage md:text-lg">{t('settingsPage.subtitle')}</p>
         </div>
 
-        <div className="grid grid-cols-[200px_1fr] gap-8 items-start max-md:grid-cols-1">
+        <div className="grid grid-cols-[220px_minmax(0,1fr)] gap-8 items-start max-md:grid-cols-[minmax(0,1fr)] lg:gap-12">
           <SettingsSidenav sections={SECTIONS} activeId="profile" />
 
           <div className="flex flex-col gap-12">
@@ -128,10 +129,10 @@ function Settings() {
             >
               <Card>
                 <CardBlock>
-                  <label className="block text-sm font-semibold text-white mb-1">
+                  <h3 className="font-semibold text-cream mb-1">
                     {t('settingsPage.photoLabel')}
-                  </label>
-                  <p className="text-[0.82rem] text-[var(--text-muted)] mb-0">
+                  </h3>
+                  <p className="text-sm text-sage mb-0">
                     {t('settingsPage.photoDescription')}
                   </p>
                   <AvatarPicker
@@ -145,36 +146,33 @@ function Settings() {
                 </CardBlock>
                 <CardDivider />
                 <CardBlock>
-                  <label className="block text-sm font-semibold text-white mb-1" htmlFor="display-name">
-                    {t('settingsPage.nameLabel')}
-                  </label>
-                  <p className="text-[0.82rem] text-[var(--text-muted)] mb-4">
-                    {t('settingsPage.nameDescription')}
-                  </p>
-                  <div className="flex gap-2.5 max-sm:flex-col">
-                    <input
-                      id="display-name"
-                      type="text"
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      handleNameSave()
+                    }}
+                    className="flex items-end gap-2.5 max-sm:flex-col max-sm:items-stretch"
+                  >
+                    <TextField
+                      variant="dark"
+                      label={t('settingsPage.nameLabel')}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t('settingsPage.namePlaceholder')}
-                      className="flex-1 rounded-[10px] border border-white/[0.12] bg-white/[0.06] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[rgba(232,184,75,0.6)] focus:shadow-[0_0_0_3px_rgba(232,184,75,0.12)]"
+                      autoComplete="name"
+                      className="flex-1"
                     />
-                    <button
-                      type="button"
-                      onClick={handleNameSave}
-                      className="rounded-[10px] bg-[var(--gold)] px-5 py-2.5 text-sm font-semibold text-[var(--bg-dark)] transition-opacity hover:opacity-90 active:scale-[0.97] whitespace-nowrap max-sm:w-full"
-                    >
+                    <Button type="submit" variant="gold" className="min-h-12!">
                       {t('settingsPage.save')}
-                    </button>
-                  </div>
+                    </Button>
+                  </form>
                 </CardBlock>
                 <CardDivider />
                 <CardBlock>
-                  <label className="block text-sm font-semibold text-white mb-1">
+                  <h3 className="font-semibold text-cream mb-1">
                     {t('settingsPage.languageLabel')}
-                  </label>
-                  <p className="text-[0.82rem] text-[var(--text-muted)] mb-4">
+                  </h3>
+                  <p className="text-sm text-sage mb-4">
                     {t('settingsPage.languageDescription')}
                   </p>
                   <LanguageToggle />
@@ -189,9 +187,9 @@ function Settings() {
             >
               <Card>
                 <CardBlock>
-                  <label className="block text-sm font-semibold text-white mb-3">
+                  <h3 className="font-semibold text-cream mb-3">
                     {t('settingsPage.emailNotificationsLabel')}
-                  </label>
+                  </h3>
                   <ToggleList
                     onChange={handleNotifChange}
                     items={[
@@ -218,9 +216,9 @@ function Settings() {
                 </CardBlock>
                 <CardDivider />
                 <CardBlock>
-                  <label className="block text-sm font-semibold text-white mb-3">
+                  <h3 className="font-semibold text-cream mb-3">
                     {t('settingsPage.platformNotificationsLabel')}
-                  </label>
+                  </h3>
                   <ToggleList
                     onChange={handleNotifChange}
                     items={[
@@ -249,16 +247,17 @@ function Settings() {
             >
               <Card>
                 <CardBlock>
-                  <label className="block text-sm font-semibold text-white mb-1">
+                  <h3 className="font-semibold text-cream mb-1">
                     {t('settingsPage.changePasswordLabel')}
-                  </label>
+                  </h3>
                   <div className="mt-4">
                     <PasswordChangeForm onSubmit={handlePasswordSubmit} pending={pwPending} />
                   </div>
                   {pwFeedback && (
                     <p
-                      className={`mt-2 text-[0.82rem] font-medium ${
-                        pwFeedback.ok ? 'text-emerald-400' : 'text-[#fc8181]'
+                      role="status"
+                      className={`mt-3 text-sm font-medium ${
+                        pwFeedback.ok ? 'text-gold-light' : 'text-danger-soft'
                       }`}
                     >
                       {pwFeedback.text}
@@ -274,13 +273,6 @@ function Settings() {
           </div>
         </div>
       </div>
-
-      <Toast
-        message={toast.message}
-        visible={toast.visible}
-        onDismiss={() => setToast((prev) => ({ ...prev, visible: false }))}
-      />
-      </main>
-    </>
+    </PageShell>
   )
 }

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { OptionButton } from './option-button'
 import { useLanguage } from '@/lib/i18n/language-context'
 import type { Language } from '@/lib/i18n/language-context'
@@ -19,17 +20,29 @@ interface QuestionCardProps {
 
 export function QuestionCard({ question, options, lang, multiple, selectedAnswer, onToggle }: QuestionCardProps) {
   const { t } = useLanguage()
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const shownQuestion = useRef(question)
+
+  // A new question starts at its heading, also for screen readers and after scrolling down.
+  useEffect(() => {
+    if (shownQuestion.current === question) return
+    shownQuestion.current = question
+    const heading = headingRef.current
+    if (!heading) return
+    heading.focus({ preventScroll: true })
+    if (heading.getBoundingClientRect().top < 90) window.scrollTo({ top: 0 })
+  }, [question])
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl px-6 py-6 md:px-8 md:py-7 mb-4">
-      <h2 className="text-xl md:text-2xl font-semibold text-[#111827] mb-1.5 leading-snug">
+    <div className="rounded-2xl border border-cream-line bg-white p-5 shadow-lift md:p-9">
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-bold outline-none md:text-[1.75rem]">
         {question}
       </h2>
-      <p className="text-sm text-[#6b7280] mb-4">
+      <p className="mb-5 mt-1.5 text-ink-muted">
         {multiple ? t('quiz.selectMultiple') : t('quiz.selectOne')}
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {options.map((option) => {
           // Answers are stored/matched by the Dutch text (option.text) regardless of
           // display language, so selection state and onToggle always use option.text —
@@ -43,6 +56,7 @@ export function QuestionCard({ question, options, lang, multiple, selectedAnswer
               key={option.id}
               label={label}
               selected={selected}
+              multiple={multiple}
               onClick={() => onToggle(option.text)}
             />
           )

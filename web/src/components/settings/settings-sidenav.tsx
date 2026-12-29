@@ -42,7 +42,7 @@ export function SettingsSidenav({ sections, activeId }: SettingsSidenavProps) {
   return (
     <nav
       aria-label={t('settingsPage.navLabel')}
-      className="sticky top-22 flex flex-col gap-0.5 bg-white/[0.03] border border-white/[0.07] rounded-2xl p-2 max-md:static max-md:flex-row max-md:overflow-x-auto max-md:gap-1"
+      className="sticky top-22 flex flex-col gap-0.5 bg-forest-raised border border-white/10 rounded-2xl p-2 max-md:static max-md:flex-row max-md:overflow-x-auto max-md:gap-1"
     >
       <ul className="contents">
         {sections.map((section) => {
@@ -53,13 +53,13 @@ export function SettingsSidenav({ sections, activeId }: SettingsSidenavProps) {
               
                 <a href={`#${section.id}`}
                 aria-current={isActive ? 'true' : undefined}
-                className={`flex items-center gap-2 px-3.5 py-2.5 rounded-[10px] text-sm font-medium whitespace-nowrap shrink-0 transition-all ${
+                className={`flex items-center gap-2 px-3.5 py-2.5 min-h-11 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-all ${
                   isActive
-                    ? 'text-[var(--gold)] bg-[rgba(232,184,75,0.15)]'
-                    : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
+                    ? 'text-gold bg-gold/15'
+                    : 'text-sage hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
-                {Icon && <Icon size={16} className="flex-shrink-0" />}
+                {Icon && <Icon size={16} className="flex-shrink-0 max-sm:hidden" />}
                 {section.label}
               </a>
             </li>

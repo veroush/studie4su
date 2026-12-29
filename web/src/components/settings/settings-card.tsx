@@ -9,10 +9,10 @@ export function SettingsSection({ id, title, description, children }: SettingsSe
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 flex flex-col gap-4">
       <div className="mb-0">
-        <h2 id={`${id}-title`} className="font-display text-xl font-bold text-white mb-0.5">
+        <h2 id={`${id}-title`} className="font-display text-2xl font-bold text-cream mb-1">
           {title}
         </h2>
-        {description && <p className="text-sm text-[var(--text-muted)]">{description}</p>}
+        {description && <p className="text-sage">{description}</p>}
       </div>
       {children}
     </section>
@@ -28,7 +28,7 @@ export function Card({ variant = 'default', children }: CardProps) {
   return (
     <div
       className={`rounded-2xl overflow-hidden border ${
-        variant === 'danger' ? 'border-red-600/20 bg-white/[0.04]' : 'border-white/10 bg-white/[0.04]'
+        variant === 'danger' ? 'border-danger-soft/30 bg-forest-raised' : 'border-white/10 bg-forest-raised'
       }`}
     >
       {children}
@@ -37,7 +37,7 @@ export function Card({ variant = 'default', children }: CardProps) {
 }
 
 export function CardBlock({ children }: { children: React.ReactNode }) {
-  return <div className="px-6 py-4">{children}</div>
+  return <div className="p-5 md:p-6">{children}</div>
 }
 
 export function CardDivider() {

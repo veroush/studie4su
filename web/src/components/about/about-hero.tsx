@@ -1,37 +1,42 @@
 import { useLanguage } from '@/lib/i18n/language-context'
 
 interface AboutHeroProps {
-  label: string
   heading: string
+  /** The last paragraph is shown as a quote. */
   paragraphs: string[]
 }
 
-export function AboutHero({ label, heading, paragraphs }: AboutHeroProps) {
+export function AboutHero({ heading, paragraphs }: AboutHeroProps) {
   const { lang } = useLanguage()
+  const [lead, ...story] = paragraphs
+  const quote = story.pop()
 
   return (
-    <section className="pt-28 pb-16">
-      <div className="max-w-[1200px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-9 items-center">
+    <section className="container-page py-12 md:py-20">
+      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
-          <span className="block text-[#e8b84b] text-xs font-medium tracking-[2px] uppercase mb-3">
-            {label}
-          </span>
-          <h1 className="font-display text-[clamp(2rem,4vw,3.3rem)] leading-[1.15] mb-6">
-            {heading}
-          </h1>
-          {paragraphs.map((p, i) => (
-            <p key={i} className="text-[#dbe7df] leading-[1.75] mb-4">
-              {p}
-            </p>
+          <h1 className="text-pretty font-display text-title font-bold text-cream">{heading}</h1>
+          <p className="mt-6 text-lg leading-relaxed text-[#d5e2da]">{lead}</p>
+        </div>
+        <img
+          src="/img/group-photo.svg"
+          alt={lang === 'en' ? 'Studie4SU team group photo' : 'Studie4SU team groepsfoto'}
+          width={1196}
+          height={904}
+          className="h-auto w-full rounded-2xl bg-cream p-5 md:p-8"
+        />
+      </div>
+      <div className="mt-12 grid gap-10 md:mt-20 lg:grid-cols-2 lg:gap-16">
+        <div className="max-w-[42rem] space-y-5 leading-relaxed text-[#d5e2da]">
+          {story.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
           ))}
         </div>
-        <div className="bg-white border border-black/[0.08] rounded-[24px] p-5 shadow-[0_18px_42px_rgba(0,0,0,0.28)]">
-          <img
-            src="/img/group-photo.svg"
-            alt={lang === 'en' ? 'Studie4SU team group photo' : 'Studie4SU team groepsfoto'}
-            className="w-full h-auto block rounded-[14px]"
-          />
-        </div>
+        {quote && (
+          <p className="self-center border-l-4 border-gold pl-6 font-display text-section font-bold text-cream md:pl-8">
+            {quote}
+          </p>
+        )}
       </div>
     </section>
   )

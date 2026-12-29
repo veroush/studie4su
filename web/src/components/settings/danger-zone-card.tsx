@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { LogOut, Trash2 } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
-import { ConfirmModal } from '@/components/settings/confirm-modal'
+import { buttonClass } from '@/components/common/button'
+import { ConfirmModal } from '@/components/common/confirm-modal'
+import { TextField } from '@/components/common/text-field'
 import { Card, CardBlock, CardDivider } from '@/components/settings/settings-card'
 import { useLanguage } from '@/lib/i18n/language-context'
 
@@ -40,16 +42,16 @@ export function DangerZoneCard() {
   return (
     <Card variant="danger">
       <CardBlock>
-        <label className="block text-sm font-semibold text-white mb-1">
+        <h3 className="font-semibold text-cream mb-1">
           {t('settingsPage.logoutLabel')}
-        </label>
-        <p className="text-[0.82rem] text-[var(--text-muted)] mb-4">
+        </h3>
+        <p className="text-sm text-sage mb-4">
           {t('settingsPage.logoutDescription')}
         </p>
         <button
           type="button"
           onClick={handleLogout}
-          className="flex items-center gap-2 rounded-[10px] border border-red-600/40 px-5 py-2.5 text-sm font-semibold text-[#fc8181] transition-colors hover:bg-red-600/10 hover:border-[#fc8181]"
+          className={buttonClass({ variant: 'outline-dark' })}
         >
           <LogOut size={16} /> {t('settingsPage.logoutLabel')}
         </button>
@@ -58,16 +60,16 @@ export function DangerZoneCard() {
       <CardDivider />
 
       <CardBlock>
-        <label className="block text-sm font-semibold text-[#fc8181] mb-1">
+        <h3 className="font-semibold text-danger-soft mb-1">
           {t('settingsPage.deleteAccountLabel')}
-        </label>
-        <p className="text-[0.82rem] text-[var(--text-muted)] mb-4">
+        </h3>
+        <p className="text-sm text-sage mb-4">
           {t('settingsPage.deleteAccountDescription')}
         </p>
         <button
           type="button"
           onClick={openModal}
-          className="flex items-center gap-2 rounded-[10px] bg-red-600/15 border border-red-600/40 px-5 py-2.5 text-sm font-semibold text-[#fc8181] transition-colors hover:bg-red-600/25 hover:border-[#fc8181]"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-danger-soft/50 px-5 py-2.5 text-sm font-semibold text-danger-soft transition-colors duration-150 hover:border-danger-soft hover:bg-danger-soft/10"
         >
           <Trash2 size={16} /> {t('settingsPage.deleteAccountLabel')}
         </button>
@@ -84,17 +86,14 @@ export function DangerZoneCard() {
         destructive
         confirmDisabled={password.length === 0 || deleting}
       >
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-white">{t('settingsPage.passwordFieldLabel')}</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            className="w-full rounded-[10px] border border-white/[0.12] bg-white/[0.06] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[rgba(232,184,75,0.6)] focus:shadow-[0_0_0_3px_rgba(232,184,75,0.12)]"
-          />
-        </label>
-        {error && <p className="mt-2 text-sm font-medium text-[#fc8181]">{error}</p>}
+        <TextField
+          label={t('settingsPage.passwordFieldLabel')}
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          error={error}
+        />
       </ConfirmModal>
     </Card>
   )

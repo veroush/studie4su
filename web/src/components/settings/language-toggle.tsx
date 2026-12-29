@@ -12,7 +12,7 @@ export function LanguageToggle() {
     <div
       role="radiogroup"
       aria-label={t('settingsPage.languageLabel')}
-      className="inline-flex rounded-[10px] border border-white/[0.12] bg-white/[0.06] p-1"
+      className="inline-flex rounded-lg border border-white/[0.12] bg-white/[0.06] p-1"
     >
       {options.map((option) => {
         const isSelected = lang === option.id
@@ -23,9 +23,9 @@ export function LanguageToggle() {
             role="radio"
             aria-checked={isSelected}
             onClick={() => setLang(option.id)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`rounded-lg min-h-10 px-4 py-2 text-sm font-semibold transition-colors ${
               isSelected
-                ? 'bg-[var(--gold)] text-[var(--bg-dark)]'
+                ? 'bg-gold text-forest'
                 : 'text-white/70 hover:text-white'
             }`}
           >

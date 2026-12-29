@@ -189,9 +189,9 @@ function RouteComponent() {
             <div className="chart-wrap">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eef2ef" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#56695f' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#56695f' }} axisLine={false} tickLine={false} />
                   <Tooltip formatter={(v) => [`${v ?? 0} result${v !== 1 ? 's' : ''}`, '']} />
                   <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                     {chartData.map((entry) => (
@@ -216,7 +216,7 @@ function RouteComponent() {
                       <Cell key={entry.name} fill={entry.color} stroke="#ffffff" strokeWidth={2} />
                     ))}
                   </Pie>
-                  <Legend layout="vertical" align="right" verticalAlign="middle" iconSize={10} wrapperStyle={{ fontSize: 12, color: '#374151' }} />
+                  <Legend layout="vertical" align="right" verticalAlign="middle" iconSize={10} wrapperStyle={{ fontSize: 12, color: '#2f4439' }} />
                   <Tooltip />
                 </PieChart>
               </ResponsiveContainer>

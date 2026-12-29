@@ -103,7 +103,13 @@ export const FACETS: Facet[] = [
 		en: "chemistry and lab work",
 		hint: "chemistry, experiments, laboratory",
 		lean: { SCI: 2 },
-		name: ["scheikunde", "laborator", "food"],
+		name: [
+			"scheikunde",
+			"laborator",
+			"food",
+			"chemical",
+			"process engineering",
+		],
 		text: ["scheikunde", "chemi"],
 	},
 	{
@@ -160,7 +166,7 @@ export const FACETS: Facet[] = [
 		en: "agriculture and food",
 		hint: "farming, crops, food production",
 		lean: { TECH: 1, SCI: 1 },
-		name: ["agrar", "agronom", "agri", "food", "landbouw"],
+		name: ["agrar", "agronom", "agri", "food", "landbouw", "crop", "gewas"],
 	},
 	{
 		id: "animals",
@@ -326,7 +332,7 @@ export const FACETS: Facet[] = [
 		en: "law and rules",
 		hint: "laws, justice, legal work",
 		lean: { LAW: 3 },
-		name: ["recht", "law", "juridi"],
+		name: ["recht", "law", "juridi", "mediation"],
 	},
 	{
 		id: "government",
@@ -350,7 +356,7 @@ export const FACETS: Facet[] = [
 		en: "society",
 		hint: "sociology, social issues, communities",
 		lean: { SOC: 3 },
-		name: ["sociolog", "maatschap", "social"],
+		name: ["sociolog", "maatschap", "social", "sociaal"],
 	},
 	{
 		id: "history",
@@ -409,6 +415,48 @@ export const FACETS: Facet[] = [
 			"executive",
 			"master of business",
 		],
+	},
+	{
+		id: "art",
+		nl: "kunst en vormgeving",
+		en: "art and visual design",
+		hint: "drawing, painting, fashion, crafts",
+		lean: { SOC: 1 },
+		name: [
+			"kunst",
+			"beeldende",
+			"tekenen",
+			"textiele",
+			"handvaardigheid",
+			"mode",
+		],
+	},
+	{
+		id: "music",
+		nl: "muziek en geluid",
+		en: "music and sound",
+		hint: "playing music, singing, sound engineering",
+		lean: { SOC: 1 },
+		name: ["music", "muziek", "sound"],
+	},
+	{
+		// Niet het losse woord "communicatie": dat zit ook in ICT-opleidingen.
+		id: "media",
+		nl: "journalistiek en media",
+		en: "journalism and media",
+		hint: "news, writing for media, public relations",
+		lean: { SOC: 1 },
+		name: ["journalist", "communicatiemanagement", "taal en communicatie"],
+		text: ["journalist", "redacteur", "voorlichter"],
+	},
+	{
+		id: "faith",
+		nl: "geloof en zingeving",
+		en: "faith and meaning",
+		hint: "theology, church, ethics, spiritual care",
+		lean: { SOC: 1 },
+		name: ["theolog", "godsdienst"],
+		text: ["theolog", "kerk", "geestelijk"],
 	},
 	// Zachte facetten: geen zoekwoorden, ze tellen alleen mee via de studierichting.
 	{

@@ -837,7 +837,7 @@ export function ChatWidget() {
             </div>
             <button
               onClick={resetPosition}
-              className="text-[#8aab96] hover:text-white"
+              className="-mr-2 flex h-11 w-9 items-center justify-center text-lg text-[#8aab96] hover:text-white"
               aria-label={c.reset}
               title={c.reset}
               data-testid="chat-reset"
@@ -846,7 +846,7 @@ export function ChatWidget() {
             </button>
             <button
               onClick={() => setOpen(false)}
-              className="text-[#8aab96] hover:text-white"
+              className="-mr-2 flex h-11 w-11 items-center justify-center text-lg text-[#8aab96] hover:text-white"
               aria-label="Close"
             >
               ✕
@@ -920,7 +920,7 @@ export function ChatWidget() {
                 {c.send}
               </button>
             </div>
-            <p className="mt-2 text-center text-[10px] text-[#8aab96]">{c.disclaimer}</p>
+            <p className="mt-2 text-center text-xs text-[#8aab96]">{c.disclaimer}</p>
           </form>
         </div>
       )}

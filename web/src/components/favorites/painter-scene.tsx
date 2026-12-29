@@ -20,8 +20,8 @@ export function PainterScene() {
   ]
 
   return (
-    <div aria-hidden="true" className="relative hidden h-[190px] w-[260px] flex-shrink-0 sm:block">
-      <div className="absolute left-[95px] top-2 h-[190px] w-[190px]">
+    <div aria-hidden="true" className="relative h-[170px] w-[250px] flex-shrink-0">
+      <div className="absolute left-[115px] top-3 h-[170px] w-[135px]">
         {paintings.map((p, i) => (
           <img
             key={p.src}
@@ -32,7 +32,7 @@ export function PainterScene() {
           />
         ))}
       </div>
-      <img src="/img/painter-1.svg" alt="" className="absolute bottom-0 left-[-25px] w-[115px]" />
+      <img src="/img/painter-1.svg" alt="" className="absolute bottom-0 left-0 w-[115px]" />
     </div>
   )
 }

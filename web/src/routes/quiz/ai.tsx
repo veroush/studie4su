@@ -3,14 +3,17 @@ import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { getSession } from '@/lib/get-session'
 import { useLanguage } from '@/lib/i18n/language-context'
-import { Navbar } from '@/components/layout/navbar'
-import { Footer } from '@/components/layout/footer'
+import { Button, buttonClass } from '@/components/common/button'
 import { LoadingState } from '@/components/common/loading-state'
 import { EmptyState } from '@/components/common/empty-state'
-import { AnimatedQuizHeader } from '@/components/quiz/animated-quiz-header'
+import { PageHeader } from '@/components/common/page-header'
+import { PageShell } from '@/components/layout/page-shell'
+import { QuizHeader } from '@/components/quiz/quiz-header'
 import { QuizNavRow } from '@/components/quiz/quiz-nav-row'
-import { RecommendationCard } from '@/components/quiz/recommendation-card'
+import { type RecommendationResult, RecommendationList } from '@/components/quiz/recommendation-card'
 import { RetakeButton } from '@/components/quiz/retake-button'
+import { usePageTitle } from '@/hooks/use-page-title'
+import { pageHead } from '@/lib/page-head'
 import { AiQuizIntro } from '@/components/quiz/ai/ai-quiz-intro'
 import { AiQuizProgress } from '@/components/quiz/ai/ai-quiz-progress'
 import { type AiQuestion, AiQuestionCard } from '@/components/quiz/ai/ai-question-card'
@@ -29,6 +32,7 @@ export const Route = createFileRoute('/quiz/ai')({
       throw redirect({ to: '/login', search: { redirect: '/quiz/ai' } })
     }
   },
+  head: () => pageHead('AI-quiz met Studi'),
   component: AiQuizPage,
 })
 
@@ -38,20 +42,6 @@ interface QuestionStep {
   turn: number
   confidence: number
   canFinish: boolean
-}
-
-interface RecommendationResult {
-  id: string
-  title: string
-  school: string
-  schoolId: string
-  description: string
-  requiredLevel: string
-  duration: string
-  tuitionCost: string
-  cluster: string
-  match: number
-  reasons: string[]
 }
 
 type AnswerResponse =
@@ -80,6 +70,7 @@ async function callApi<T>(path: string, body: unknown): Promise<T> {
 
 function AiQuizPage() {
   const { lang, t } = useLanguage()
+  usePageTitle(t('aiQuiz.title'))
   const [phase, setPhase] = useState<'intro' | 'quiz' | 'results'>('intro')
   // Elke stap is een onveranderlijk token van de server; "Vorige" haalt simpelweg de vorige stap terug.
   const [steps, setSteps] = useState<QuestionStep[]>([])
@@ -129,6 +120,7 @@ function AiQuizPage() {
         setResults(data.results)
         setSummary(data.summary)
         setPhase('results')
+        window.scrollTo({ top: 0 })
       } else {
         setSteps((s) => [...s, data])
       }
@@ -154,53 +146,24 @@ function AiQuizPage() {
 
   const pending = startMutation.isPending || answerMutation.isPending
 
-  const pageShell = (content: React.ReactNode) => (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
-      <div className="bg-gradient-to-br from-[#F3F4F6] via-[#eefbf3] to-[#fbecb8] flex-1 flex flex-col">
-        <main
-          className={`mx-auto w-full px-4 sm:px-6 flex-1 ${
-            phase === 'results' ? 'max-w-[72rem] pt-12 pb-24' : 'max-w-[68rem] pt-6 pb-8'
-          }`}
-        >
-          {content}
-        </main>
-      </div>
-      <Footer />
-    </div>
-  )
-
   const errorBox = error && (
-    <div role="alert" className="max-w-[46rem] mx-auto">
+    <div role="alert" className="rounded-2xl border border-cream-line bg-white shadow-lift">
       <EmptyState
         variant="light"
         title={t(`aiQuiz.${error}Title`)}
         description={t(`aiQuiz.${error}Desc`)}
         action={
-          <div className="flex flex-wrap justify-center gap-3 mt-2">
+          <div className="flex flex-wrap justify-center gap-3">
             {error === 'error' && phase === 'quiz' && (
-              <button
-                type="button"
-                onClick={() => answerMutation.mutate({ finish: lastFinish })}
-                className="rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-semibold px-5 py-2.5"
-              >
-                {t('aiQuiz.retry')}
-              </button>
+              <Button onClick={() => answerMutation.mutate({ finish: lastFinish })}>{t('aiQuiz.retry')}</Button>
             )}
             {error !== 'quota' && (
-              <button
-                type="button"
-                onClick={restart}
-                className="rounded-lg border-2 border-[#16a34a] text-[#15803d] hover:bg-[#f0fdf4] text-sm font-semibold px-5 py-2.5"
-              >
+              <Button variant="outline" onClick={restart}>
                 {t('aiQuiz.restart')}
-              </button>
+              </Button>
             )}
             {error === 'quota' && (
-              <Link
-                to="/quiz/traditional"
-                className="rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-semibold px-5 py-2.5"
-              >
+              <Link to="/quiz/traditional" className={buttonClass({ variant: 'green' })}>
                 {t('aiQuiz.toTraditional')}
               </Link>
             )}
@@ -211,87 +174,75 @@ function AiQuizPage() {
   )
 
   if (phase === 'results') {
-    return pageShell(
-      <>
-        <header className="text-center mb-12">
-          <span className="inline-flex items-center gap-2 bg-[#dcfce7] text-[#166534] text-sm font-medium rounded-full px-4 py-2 mb-6">
-            {t('aiQuiz.completedBadge')}
-          </span>
-          <AnimatedQuizHeader
-            title={t('aiQuiz.resultsTitle')}
-            subtitle={summary}
-            stickmanSide="right"
-            frameSrc={resultsAnimator.src}
-          />
-        </header>
-        {results.length === 0 ? (
-          <EmptyState variant="light" title={t('quiz.noResultsTitle')} description={t('quiz.noResultsDesc')} />
-        ) : (
-          <div className="flex flex-col gap-6">
-            {results.map((rec, i) => (
-              <RecommendationCard key={rec.id} rank={i + 1} result={rec} />
-            ))}
-          </div>
-        )}
-        <RetakeButton onRetake={restart} />
-      </>,
+    return (
+      <PageShell>
+        <PageHeader
+          title={t('aiQuiz.resultsTitle')}
+          highlight={t('aiQuiz.resultsHighlight')}
+          subtitle={summary}
+          illustration={<img src={resultsAnimator.src} alt="" className="h-32 w-32 object-contain" />}
+        />
+        <div className="container-page py-10 md:py-14">
+          {results.length === 0 ? (
+            <EmptyState variant="light" title={t('quiz.noResultsTitle')} description={t('quiz.noResultsDesc')} />
+          ) : (
+            <RecommendationList results={results} />
+          )}
+          <RetakeButton onRetake={restart} />
+        </div>
+      </PageShell>
     )
   }
 
-  return pageShell(
-    <>
-      <AnimatedQuizHeader
-        title={t('aiQuiz.title')}
-        subtitle={t('aiQuiz.subtitle')}
-        stickmanSide={getQuizAnimationStep(Math.max(0, (current?.turn ?? 1) - 1)).position}
-        frameSrc={quizAnimator.src}
-      />
+  return (
+    <PageShell>
+      <QuizHeader title={t('aiQuiz.title')} subtitle={t('aiQuiz.subtitle')} frameSrc={quizAnimator.src}>
+        {phase === 'quiz' && current && <AiQuizProgress turn={current.turn} confidence={current.confidence} />}
+      </QuizHeader>
 
-      {errorBox}
+      <div className="relative mx-auto -mt-10 max-w-[56rem] px-5 pb-6 md:px-8 md:pb-20">
+        {errorBox}
 
-      {!error && phase === 'intro' && (
-        <>
-          <AiQuizIntro onStart={() => startMutation.mutate()} isPending={startMutation.isPending} />
-          <p className="text-center mt-6">
-            <Link to="/quiz" className="text-sm text-[#15803d] hover:underline">
-              {t('aiQuiz.backToChooser')}
-            </Link>
-          </p>
-        </>
-      )}
+        {!error && phase === 'intro' && (
+          <>
+            <AiQuizIntro onStart={() => startMutation.mutate()} isPending={startMutation.isPending} />
+            <p className="mt-6 text-center">
+              <Link to="/quiz" className={buttonClass({ variant: 'quiet' })}>
+                {t('aiQuiz.backToChooser')}
+              </Link>
+            </p>
+          </>
+        )}
 
-      {!error && phase === 'quiz' && current && (
-        <>
-          <AiQuizProgress turn={current.turn} confidence={current.confidence} />
-          {answerMutation.isPending && lastFinish ? (
-            <LoadingState message={t('aiQuiz.loadingResults')} />
-          ) : (
-            <div aria-busy={pending}>
-              <AiQuestionCard question={current.question} lang={lang} selectedIds={selected} onChange={setSelected} />
-            </div>
-          )}
-          <QuizNavRow
-            onPrev={goBack}
-            onNext={() => answerMutation.mutate({ finish: false })}
-            canGoPrev={steps.length > 1 && !pending}
-            canGoNext={selected.length > 0 && !pending}
-            isLast={answerMutation.isPending}
-            isPending={answerMutation.isPending}
-          />
-          {current.canFinish && (
-            <div className="text-center mt-4">
-              <button
-                type="button"
-                onClick={() => answerMutation.mutate({ finish: true })}
-                disabled={pending}
-                className="text-sm font-semibold text-[#15803d] hover:underline disabled:opacity-50"
-              >
-                {t('aiQuiz.finishNow')}
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </>,
+        {!error && phase === 'quiz' && current && (
+          <>
+            {answerMutation.isPending && lastFinish ? (
+              <div className="rounded-2xl border border-cream-line bg-white shadow-lift">
+                <LoadingState variant="light" message={t('aiQuiz.loadingResults')} />
+              </div>
+            ) : (
+              <div aria-busy={pending} className={pending ? 'opacity-60 transition-opacity duration-250' : undefined}>
+                <AiQuestionCard question={current.question} lang={lang} selectedIds={selected} onChange={setSelected} />
+              </div>
+            )}
+            {current.canFinish && (
+              <div className="mt-4 text-center">
+                <Button variant="quiet" onClick={() => answerMutation.mutate({ finish: true })} disabled={pending}>
+                  {t('aiQuiz.finishNow')}
+                </Button>
+              </div>
+            )}
+            <QuizNavRow
+              onPrev={goBack}
+              onNext={() => answerMutation.mutate({ finish: false })}
+              canGoPrev={steps.length > 1 && !pending}
+              canGoNext={selected.length > 0 && !pending}
+              isLast={answerMutation.isPending}
+              isPending={answerMutation.isPending}
+            />
+          </>
+        )}
+      </div>
+    </PageShell>
   )
 }
