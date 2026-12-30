@@ -16,9 +16,22 @@ interface QuestionCardProps {
   multiple: boolean
   selectedAnswer: string | string[] | undefined
   onToggle: (optionText: string) => void
+  /** Replaces "select one option" under the question. */
+  hint?: string
+  /** Options below each other, also on wide screens. */
+  singleColumn?: boolean
 }
 
-export function QuestionCard({ question, options, lang, multiple, selectedAnswer, onToggle }: QuestionCardProps) {
+export function QuestionCard({
+  question,
+  options,
+  lang,
+  multiple,
+  selectedAnswer,
+  onToggle,
+  hint,
+  singleColumn = false,
+}: QuestionCardProps) {
   const { t } = useLanguage()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const shownQuestion = useRef(question)
@@ -39,10 +52,10 @@ export function QuestionCard({ question, options, lang, multiple, selectedAnswer
         {question}
       </h2>
       <p className="mb-5 mt-1.5 text-ink-muted">
-        {multiple ? t('quiz.selectMultiple') : t('quiz.selectOne')}
+        {hint ?? (multiple ? t('quiz.selectMultiple') : t('quiz.selectOne'))}
       </p>
 
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className={`grid gap-2.5 ${singleColumn ? '' : 'sm:grid-cols-2'}`}>
         {options.map((option) => {
           // Answers are stored/matched by the Dutch text (option.text) regardless of
           // display language, so selection state and onToggle always use option.text —

@@ -18,12 +18,19 @@ export interface RecommendationResult {
 }
 
 /** The best match large on dark green, the others as compact cards below it. */
-export function RecommendationList({ results }: { results: RecommendationResult[] }) {
+export function RecommendationList({
+  results,
+  bestFooter,
+}: {
+  results: RecommendationResult[]
+  /** Extra actions at the bottom of the best match (AI quiz: "not for me"). */
+  bestFooter?: React.ReactNode
+}) {
   const { t } = useLanguage()
   const [best, ...others] = results
   return (
     <>
-      <BestMatch result={best} />
+      <BestMatch result={best} footer={bestFooter} />
       {others.length > 0 && (
         <>
           <h2 className="mb-6 mt-14 font-display text-section font-bold">{t('quiz.otherMatches')}</h2>
@@ -38,7 +45,7 @@ export function RecommendationList({ results }: { results: RecommendationResult[
   )
 }
 
-function BestMatch({ result }: { result: RecommendationResult }) {
+function BestMatch({ result, footer }: { result: RecommendationResult; footer?: React.ReactNode }) {
   const { t } = useLanguage()
   return (
     <article className="surface-dark overflow-hidden rounded-2xl border-t-8 border-gold shadow-lift">
@@ -92,6 +99,7 @@ function BestMatch({ result }: { result: RecommendationResult }) {
               {t('quiz.viewSchool')}
             </Link>
           </div>
+          {footer}
         </div>
       </div>
     </article>

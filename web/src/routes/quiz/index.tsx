@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useRouteContext } from '@tanstack/react-router'
-import { ClipboardList, Lock, Sparkles } from 'lucide-react'
+import { ClipboardList, Lock } from 'lucide-react'
 import { buttonClass } from '@/components/common/button'
 import { PageHeader } from '@/components/common/page-header'
+import { Studi } from '@/components/common/studi'
 import { PageShell } from '@/components/layout/page-shell'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useLanguage } from '@/lib/i18n/language-context'
@@ -38,7 +39,7 @@ function QuizChooserPage() {
         />
         <ChooserCard
           to="/quiz/ai"
-          icon={<Sparkles size={26} aria-hidden="true" />}
+          icon={<Studi className="h-12 w-[3.25rem]" />}
           title={t('quizChooser.aiTitle')}
           description={t('quizChooser.aiDesc')}
           cta={t('quizChooser.aiCta')}
@@ -72,7 +73,7 @@ function ChooserCard({ to, icon, title, description, cta, badge, note }: Chooser
       <span className="flex items-center justify-between">
         <span
           className={`flex h-14 w-14 items-center justify-center rounded-xl ${
-            badge ? 'bg-gold text-forest' : 'bg-green-tint text-green-deep'
+            badge ? 'bg-gold-tint' : 'bg-green-tint text-green-deep'
           }`}
         >
           {icon}

@@ -1,21 +1,18 @@
 // web/src/server/ai-quiz/engine.ts
-// Deterministische kern van de AI-quiz: profiel bijwerken, opleidingen scoren, bepalen welke
-// vraag het meeste oplevert (zoals Akinator) en wanneer we genoeg weten. Geen database, geen AI:
-// alles hier is pure logica, zodat de uitkomst voorspelbaar en testbaar is.
+// Scoort opleidingen op een profiel, voor de traditionele quiz (routes/quiz.ts). De AI-quiz
+// rekent met kansen, zie belief.ts. Geen database, geen AI: alles hier is pure logica, zodat de
+// uitkomst voorspelbaar en testbaar is.
 import {
 	CLUSTER_LABELS,
 	CLUSTERS,
 	type Cluster,
 	FACET_BY_ID,
-	FACETS,
 	type IndexedProgram,
 	isCluster,
 	LEVEL_LABELS,
 } from "./facets";
 
 export type Lang = "nl" | "en";
-/** Een label op een antwoordoptie: facet-id, "c:<CLUSTER>" of "lvl:<niveau>", met gewicht w. */
-export type Tag = { id: string; w: number };
 
 export type Profile = {
 	c: Record<Cluster, number>;
@@ -25,12 +22,6 @@ export type Profile = {
 	level: number;
 };
 
-export const MIN_TURNS = 5;
-export const MAX_TURNS = 12;
-// Aantal kandidaten waarover we de volgende vraag kiezen. Ruim genoeg voor alle opleidingen van één
-// richting: EDU heeft er 28 en TECH 34. Bij een kleiner aantal vallen gelijke scores alfabetisch af.
-const TOP_K = 40;
-const BETA = 6; // hoe scherp de kansverdeling over opleidingen is
 const W_CLUSTER = 1.0;
 const W_FACET = 0.8;
 const W_NEG = 0.5;
@@ -42,49 +33,6 @@ export const emptyProfile = (): Profile => ({
 	fNeg: {},
 	level: 0,
 });
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
-/** Alle dimensies waarover de quiz een vraag kan stellen: facetten met zoekwoorden + de 7 clusters. */
-export const DIMENSIONS: string[] = [
-	...FACETS.filter((f) => f.name?.length).map((f) => f.id),
-	...CLUSTERS.map((c) => `c:${c}`),
-];
-export const isDimension = (id: string) => DIMENSIONS.includes(id);
-
-/** Past de labels van een gekozen antwoord toe. Geeft een nieuw profiel terug (geen mutatie). */
-export function applyTags(profile: Profile, tags: Tag[]): Profile {
-	const next: Profile = {
-		c: { ...profile.c },
-		fPos: { ...profile.fPos },
-		fNeg: { ...profile.fNeg },
-		level: profile.level,
-	};
-	for (const { id, w } of tags) {
-		if (!Number.isFinite(w)) continue;
-		if (id.startsWith("lvl:")) {
-			const lvl = Number(id.slice(4));
-			if (Number.isInteger(lvl) && lvl >= 0 && lvl <= 5)
-				next.level = Math.max(next.level, lvl);
-			continue;
-		}
-		if (id.startsWith("c:")) {
-			const cl = id.slice(2);
-			if (isCluster(cl)) next.c[cl] = round2(next.c[cl] + w);
-			continue;
-		}
-		const facet = FACET_BY_ID.get(id);
-		if (!facet || w === 0) continue;
-		if (w > 0) next.fPos[id] = round2((next.fPos[id] ?? 0) + w);
-		else next.fNeg[id] = round2((next.fNeg[id] ?? 0) - w);
-		// Een facet zegt ook iets over de richting: half gewicht naar de bijbehorende clusters.
-		for (const [cl, lean] of Object.entries(facet.lean ?? {})) {
-			if (isCluster(cl))
-				next.c[cl] = round2(next.c[cl] + 0.5 * w * (lean ?? 0));
-		}
-	}
-	return next;
-}
 
 export type ScoreParts = {
 	cluster: number;
@@ -144,106 +92,6 @@ export function rank(profile: Profile, programs: IndexedProgram[]): Ranked[] {
 		);
 }
 
-/** Kansverdeling over de gerangschikte opleidingen (softmax). */
-export function distribution(ranked: Ranked[]): number[] {
-	if (!ranked.length) return [];
-	const max = ranked[0].score;
-	const exps = ranked.map((r) => Math.exp(BETA * (r.score - max)));
-	const sum = exps.reduce((a, b) => a + b, 0);
-	return exps.map((e) => e / sum);
-}
-
-/** 0 = geen idee, 1 = helemaal zeker (1 − genormaliseerde entropie). */
-export function confidence(probs: number[]): number {
-	if (probs.length < 2) return 1;
-	const h = -probs.reduce((s, p) => (p > 0 ? s + p * Math.log(p) : s), 0);
-	return round2(Math.max(0, 1 - h / Math.log(probs.length)));
-}
-
-const binaryEntropy = (q: number) =>
-	q <= 0 || q >= 1 ? 0 : -(q * Math.log2(q) + (1 - q) * Math.log2(1 - q));
-
-// Alleen een duidelijk aanwezig facet telt (een vak dat alleen in het vakkenpakket staat is zwak).
-const PRESENT = 0.35;
-const hasDimension = (p: IndexedProgram, dim: string) =>
-	dim.startsWith("c:")
-		? p.cluster === dim.slice(2)
-		: (p.facets[dim] ?? 0) >= PRESENT;
-
-/**
- * Kiest de dimensies die de huidige top-kandidaten het best in tweeën splitsen (hoogste entropie),
- * zoals Akinator. Dimensies die al gevraagd zijn komen niet terug.
- */
-export function pickDimensions(
-	ranked: Ranked[],
-	asked: string[],
-	n = 2,
-): { id: string; h: number }[] {
-	const top = ranked.slice(0, TOP_K);
-	const probs = distribution(top);
-	const done = new Set(asked);
-	const open = DIMENSIONS.filter((d) => !done.has(d));
-	const splitting = open
-		.map((id) => {
-			const q = top.reduce(
-				(s, r, i) => (hasDimension(r.program, id) ? s + probs[i] : s),
-				0,
-			);
-			return { id, h: round2(binaryEntropy(q)) };
-		})
-		.filter((d) => d.h > 0)
-		.sort(
-			(a, b) =>
-				b.h - a.h || DIMENSIONS.indexOf(a.id) - DIMENSIONS.indexOf(b.id),
-		)
-		.slice(0, n);
-	if (splitting.length || !top.length) return splitting;
-	// Niets splitst meer: bevestig dan eigenschappen van de huidige favoriet ("Is het X?"),
-	// daarna van de andere top-kandidaten, en anders een willekeurige nog open dimensie.
-	const order = (id: string) => {
-		const i = top.findIndex((r) => hasDimension(r.program, id));
-		return i === -1 ? TOP_K : i;
-	};
-	return [...open]
-		.sort(
-			(a, b) =>
-				order(a) - order(b) || DIMENSIONS.indexOf(a) - DIMENSIONS.indexOf(b),
-		)
-		.slice(0, n)
-		.map((id) => ({ id, h: 0 }));
-}
-
-/** Weten we genoeg? */
-export function shouldStop(
-	answered: number,
-	probs: number[],
-	bestH: number,
-	finish = false,
-): boolean {
-	if (answered >= MAX_TURNS) return true;
-	if (answered < MIN_TURNS) return false;
-	if (finish) return true;
-	const top1 = probs[0] ?? 0;
-	const top5 = probs.slice(0, 5).reduce((a, b) => a + b, 0);
-	return top1 >= 0.5 || top5 >= 0.95 || bestH < 0.1;
-}
-
-/**
- * Welke dimensies tellen na een antwoord als "gevraagd"? Altijd de dimensies van de vraag zelf.
- * Bij de brede startvraag alleen de gekozen richtingen (c:...), zodat er daarna nog wel
- * gerichte vervolgvragen over bijvoorbeeld "computers" of "landbouw" kunnen komen.
- */
-export function askedAfter(
-	dims: string[],
-	chosenTags: Tag[],
-	anchor: boolean,
-): string[] {
-	const fromTags = chosenTags
-		.map((t) => t.id)
-		.filter((id) => isDimension(id) && (!anchor || id.startsWith("c:")));
-	return [...new Set([...dims, ...fromTags])];
-}
-
 /** Kiest 3–5 aanbevelingen; meerdere richtingen alleen als ze echt dichtbij komen. */
 export function selectResults(ranked: Ranked[]): Ranked[] {
 	const seen = new Set<string>();
@@ -299,7 +147,23 @@ export function topFacets(
 		.map((x) => x.f);
 }
 
-/** Vaste, uitlegbare redenen (worden ook gebruikt als Gemini niet beschikbaar is). */
+/** Past de vooropleiding bij de toelatingseisen? Null als een van beide onbekend is. */
+export function levelReason(
+	level: number,
+	required: number,
+	lang: Lang,
+): string | null {
+	if (!level || !required) return null;
+	if (level < required)
+		return lang === "en"
+			? `Note: this usually requires ${LEVEL_LABELS.en[required]}`
+			: `Let op: hiervoor heb je meestal ${LEVEL_LABELS.nl[required]} nodig`;
+	return lang === "en"
+		? "Your prior education fits the admission requirements"
+		: "Je vooropleiding past bij de toelatingseisen";
+}
+
+/** Vaste, uitlegbare redenen. */
 export function reasonsFor(r: Ranked, profile: Profile, lang: Lang): string[] {
 	const out: string[] = [];
 	const cl = r.program.cluster;
@@ -320,21 +184,8 @@ export function reasonsFor(r: Ranked, profile: Profile, lang: Lang): string[] {
 			);
 	}
 	const req = r.program.requiredLevel;
-	if (profile.level && req) {
-		if (profile.level < req) {
-			out.push(
-				lang === "en"
-					? `Note: this usually requires ${LEVEL_LABELS.en[req]}`
-					: `Let op: hiervoor heb je meestal ${LEVEL_LABELS.nl[req]} nodig`,
-			);
-		} else {
-			out.push(
-				lang === "en"
-					? "Your prior education fits the admission requirements"
-					: "Je vooropleiding past bij de toelatingseisen",
-			);
-		}
-	}
+	const levelNote = levelReason(profile.level, req, lang);
+	if (levelNote) out.push(levelNote);
 	if (!out.length)
 		out.push(
 			lang === "en"
@@ -342,14 +193,4 @@ export function reasonsFor(r: Ranked, profile: Profile, lang: Lang): string[] {
 				: "Algemene match met jouw profiel",
 		);
 	return out;
-}
-
-/** De sterkste richting in het profiel (voor QuizResult.topCluster en de samenvatting). */
-export function topCluster(profile: Profile, fallback?: string): Cluster {
-	const best = CLUSTERS.reduce(
-		(a, b) => (profile.c[b] > profile.c[a] ? b : a),
-		CLUSTERS[0],
-	);
-	if (profile.c[best] > 0) return best;
-	return isCluster(fallback) ? fallback : best;
 }

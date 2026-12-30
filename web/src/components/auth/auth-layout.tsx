@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Logo } from '@/components/common/logo'
 
 interface AuthLayoutProps {
   title: string
@@ -11,14 +11,12 @@ interface AuthLayoutProps {
   children: React.ReactNode
 }
 
-// No Navbar/Footer on auth pages per the component spec. The wordmark leads home.
+// No Navbar/Footer on auth pages per the component spec. The logo leads home.
 export function AuthLayout({ title, subtitle, quote, children }: AuthLayoutProps) {
   return (
     <div className="flex min-h-svh flex-col lg:grid lg:grid-cols-[1fr_1.15fr]">
       <aside className="surface-dark flex flex-col px-5 py-4 md:px-8 lg:px-14 lg:py-10 xl:px-20">
-        <Link to="/" className="self-start font-display text-2xl font-bold text-white no-underline">
-          <span className="text-gold">Studie</span>4SU
-        </Link>
+        <Logo className="self-start" />
         {quote && (
           <figure className="my-auto hidden max-w-[32rem] py-12 lg:block">
             <img

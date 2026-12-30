@@ -1,6 +1,7 @@
 // web/src/components/ai/chat-widget.tsx
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
+import { Studi } from '@/components/common/studi'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 type Lang = 'nl' | 'en'
@@ -17,7 +18,7 @@ type Pos = { x: number; y: number }
 type Side = 'above' | 'below'
 type Size = { w: number; h: number }
 
-const BTN = 64 // knopgrootte (px)
+const BTN = 72 // knopgrootte (px)
 const GAP = 12 // ruimte tussen knop en venster
 const MARGIN = 8 // minimale afstand tot de rand van het scherm
 const MIN_H = 240 // kleinste hoogte waarmee het venster nog prettig te gebruiken is
@@ -156,172 +157,6 @@ function clampCircle(p: Pos): Pos {
   }
 }
 
-// Golfanimatie in de knop, in de kleuren van de site: een rustige gloed die ronddrijft,
-// zachte golven van licht die door de cirkel trekken en rustig van kleur wisselen vanuit het midden, en een fijn stippenraster dat als golven meebuigt.
-const WAVE_CSS = `
-.studi-waves { position: absolute; inset: 0; overflow: hidden; border-radius: 9999px; pointer-events: none;
-  background: radial-gradient(circle at 50% 40%, #0f2f22, #1b4a35 100%); }
-.studi-waves span { position: absolute; }
-.studi-glow { inset: -35%; filter: blur(7px);
-  background:
-    radial-gradient(circle at 25% 40%, rgba(61,160,138,.75), transparent 34%),
-    radial-gradient(circle at 75% 30%, rgba(45,122,79,.9), transparent 36%),
-    radial-gradient(circle at 60% 80%, rgba(232,184,75,.5), transparent 36%);
-  animation: studi-drift 11s ease-in-out infinite alternate; }
-.studi-ring { inset: -50%; opacity: 0; background-color: #4fbfa3;
-  will-change: transform, opacity;
-  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 50%, transparent 62%);
-  mask-image: linear-gradient(90deg, transparent 38%, #000 50%, transparent 62%);
-  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.studi-dots { inset: -25%; filter: url(#studi-warp);
-  background: radial-gradient(circle, rgba(250,246,238,.85) .7px, transparent 1.2px) 0 0 / 3.4px 3.4px;
-  -webkit-mask-image: radial-gradient(ellipse 55% 50% at 50% 50%, transparent 10%, #000 42%, transparent 78%);
-  mask-image: radial-gradient(ellipse 55% 50% at 50% 50%, transparent 10%, #000 42%, transparent 78%);
-  animation: studi-dots-drift 12s ease-in-out infinite alternate; }
-.studi-dots-gold { inset: -25%; filter: url(#studi-warp);
-  background: radial-gradient(circle, rgba(232,184,75,.85) .62px, transparent 1.1px) 1px 1px / 3.9px 3.9px;
-  -webkit-mask-image: radial-gradient(ellipse 50% 55% at 55% 55%, transparent 12%, #000 45%, transparent 80%);
-  mask-image: radial-gradient(ellipse 50% 55% at 55% 55%, transparent 12%, #000 45%, transparent 80%);
-  opacity: .55; animation: studi-dots-drift 16s ease-in-out infinite alternate-reverse; }
-@keyframes studi-drift { from { transform: rotate(-40deg) scale(1); } to { transform: rotate(160deg) scale(1.2); } }
-@keyframes studi-dots-drift {
-  from { transform: translate(-7%, -5%) rotate(-8deg) scale(1); }
-  to { transform: translate(6%, 7%) rotate(10deg) scale(1.12); } }
-@media (prefers-reduced-motion: reduce) { .studi-glow, .studi-dots, .studi-dots-gold { animation: none; } }
-`
-
-
-const rand = (a: number, b: number) => a + Math.random() * (b - a)
-const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]
-// Kleuren van de site waar de golven rustig tussen wisselen.
-const WAVE_COLORS = ['#4fbfa3', '#3da08a', '#e8b84b', '#faf6ee', '#4fbfa3'] as const
-const shuffle = <T,>(list: readonly T[]): T[] => [...list].sort(() => Math.random() - 0.5)
-
-// Laat de golfanimatie willekeurig bewegen: de gloed en de stippen drijven telkens naar een nieuwe
-// plek, de lichtgolf komt op wisselende momenten, op een andere plek, in een andere vorm en kleur,
-// en de golven in de stippen krijgen telkens nieuwe waarden. Geeft een functie terug die alles stopt.
-function startWaveRandomness(root: HTMLElement): () => void {
-  let dead = false
-  const anims = new Set<Animation>()
-  const timers = new Set<number>()
-  const later = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timers.delete(id)
-      if (!dead) fn()
-    }, ms)
-    timers.add(id)
-  }
-  const run = (el: HTMLElement, frames: Keyframe[], opts: KeyframeAnimationOptions, done: () => void) => {
-    const a = el.animate(frames, opts)
-    anims.add(a)
-    a.onfinish = () => {
-      anims.delete(a)
-      if (!dead) done()
-    }
-  }
-
-  // Gloed en stippen: blijven naar een nieuwe willekeurige stand drijven.
-  const wander = (sel: string, make: () => string, minS: number, maxS: number) => {
-    const el = root.querySelector<HTMLElement>(sel)
-    if (!el) return
-    let cur = make()
-    const step = () => {
-      const next = make()
-      run(el, [{ transform: cur }, { transform: next }], { duration: rand(minS, maxS) * 1000, easing: 'ease-in-out', fill: 'forwards' }, step)
-      cur = next
-    }
-    step()
-  }
-  wander('.studi-glow', () => `translate(${rand(-9, 9)}%, ${rand(-9, 9)}%) rotate(${rand(-180, 180)}deg) scale(${rand(1, 1.35)})`, 6, 13)
-  wander('.studi-dots', () => `translate(${rand(-10, 10)}%, ${rand(-10, 10)}%) rotate(${rand(-18, 18)}deg) scale(${rand(1, 1.2)})`, 8, 16)
-  wander('.studi-dots-gold', () => `translate(${rand(-10, 10)}%, ${rand(-10, 10)}%) rotate(${rand(-18, 18)}deg) scale(${rand(1, 1.2)})`, 9, 18)
-
-  // Golven van licht: een of meer zachte banen trekken in een willekeurige richting door de cirkel.
-  // De kleur wisselt ondertussen vloeiend tussen de kleuren van de site.
-  const ring = root.querySelector<HTMLElement>('.studi-ring')
-  const pass = () => {
-    if (!ring) return
-    // 1 tot 3 banen achter elkaar, met een willekeurige breedte en afstand.
-    const n = pick([1, 2, 2])
-    // Elke baan is een kronkelende lijn (twee golven door elkaar), zodat de golf zelf krom is.
-    const paths: string[] = []
-    const spread = n === 1 ? 0 : rand(22, 30)
-    for (let i = 0; i < n; i++) {
-      const cx = 50 - spread / 2 + i * spread
-      const a1 = rand(9, 17)
-      const a2 = rand(2, 6)
-      const l1 = rand(34, 62)
-      const l2 = rand(16, 30)
-      const p1 = rand(0, Math.PI * 2)
-      const p2 = rand(0, Math.PI * 2)
-      const pts: string[] = []
-      for (let y = -10; y <= 110; y += 3) {
-        const x = cx + a1 * Math.sin((y / l1) * Math.PI * 2 + p1) + a2 * Math.sin((y / l2) * Math.PI * 2 + p2)
-        pts.push(`${x.toFixed(1)},${y}`)
-      }
-      paths.push(
-        `<polyline points='${pts.join(' ')}' fill='none' stroke='black' stroke-width='${rand(7, 11).toFixed(1)}' stroke-linecap='round' stroke-linejoin='round'/>`,
-      )
-    }
-    const blurAmount = rand(2.2, 3.6).toFixed(1)
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><defs><filter id='b' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='${blurAmount}'/></filter></defs><g filter='url(#b)'>${paths.join('')}</g></svg>`
-    const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-    ring.style.maskImage = mask
-    ring.style.webkitMaskImage = mask
-    const angle = rand(0, 360)
-    const dir = Math.random() < 0.5 ? 1 : -1
-    const from = -76 * dir
-    const to = 76 * dir
-    const peak = rand(0.32, 0.46)
-    const dur = rand(5, 9) * 1000
-    // De kleur verschuift tijdens de baan willekeurig tussen de kleuren van de site.
-    const palette = shuffle(WAVE_COLORS.slice(0, 4))
-    const steps = palette.slice(0, pick([3, 4]))
-    const tint = ring.animate(
-      steps.map((color) => ({ backgroundColor: color })),
-      { duration: dur, easing: 'ease-in-out', fill: 'none' },
-    )
-    anims.add(tint)
-    tint.onfinish = () => anims.delete(tint)
-    run(
-      ring,
-      [
-        { transform: `rotate(${angle}deg) translateX(${from}%)`, opacity: 0 },
-        { opacity: peak, offset: 0.2 },
-        { opacity: peak, offset: 0.8 },
-        { transform: `rotate(${angle + rand(-25, 25)}deg) translateX(${to}%)`, opacity: 0 },
-      ],
-      { duration: dur, easing: 'ease-in-out', fill: 'none' },
-      () => later(pass, rand(0, 1.5) * 1000),
-    )
-  }
-  later(pass, rand(0.3, 1.5) * 1000)
-
-  // Golven in de stippen: telkens nieuwe willekeurige golfwaarden. Begin- en eindwaarde blijven gelijk,
-  // zodat er geen sprong zit tussen twee rondes.
-  const turb = root.querySelector<SVGAnimateElement>('#studi-warp animate')
-  const warp = () => {
-    if (!turb) return
-    const first = '0.02 0.032'
-    const pair = () => `${rand(0.014, 0.036).toFixed(3)} ${rand(0.014, 0.04).toFixed(3)}`
-    const dur = rand(11, 22)
-    turb.setAttribute('values', `${first};${pair()};${pair()};${pair()};${first}`)
-    turb.setAttribute('dur', `${dur.toFixed(1)}s`)
-    turb.beginElement?.()
-    later(warp, dur * 1000)
-  }
-  warp()
-
-  return () => {
-    dead = true
-    for (const t of timers) window.clearTimeout(t)
-    for (const a of anims) {
-      a.onfinish = null
-      a.cancel()
-    }
-  }
-}
-
 // Pagina's waar Studi nooit meeleest (inloggen, instellingen, beheer).
 const NO_READ = /^\/(login|forgot-password|reset-password|settings|admin)(\/|$)/
 const PAGE_TEXT_MAX = 4000
@@ -412,6 +247,7 @@ function Thinking({ steps, animate }: { steps: readonly string[]; animate: boole
   return (
     <div className="flex items-center gap-2 text-xs italic text-[#8aab96]" role="status" data-testid="chat-thinking">
       <style>{THINK_CSS}</style>
+      <Studi className="h-7 w-8" />
       <span className="flex h-4 items-center gap-[3px]" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <span key={i} className={`studi-think-bar ${on}`} style={{ animationDelay: `${i * 0.12}s` }} />
@@ -445,7 +281,6 @@ export function ChatWidget() {
   const [rendered, setRendered] = useState(false) // venster staat in de pagina (ook tijdens fade-out)
   const [reduceMotion, setReduceMotion] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const wavesRef = useRef<HTMLSpanElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   // Welk antwoord wordt nu uitgetypt, en hoeveel woorden staan er al?
   const [typing, setTyping] = useState<{ i: number; n: number } | null>(null)
@@ -752,12 +587,6 @@ export function ChatWidget() {
     }
   }
 
-  const ready = !!pos
-  useEffect(() => {
-    if (!ready || reduceMotion || !wavesRef.current) return
-    return startWaveRandomness(wavesRef.current)
-  }, [ready, reduceMotion])
-
   if (!pos) return null
 
   const glide = 'left .25s ease, top .25s ease, width .2s ease, height .2s ease, transform .2s ease, opacity .2s ease'
@@ -830,7 +659,7 @@ export function ChatWidget() {
             className="flex select-none items-center gap-3 border-b border-white/10 bg-[#0d2b1f] px-4 py-3"
             data-testid="chat-header"
           >
-            <img src="/img/stickman-exploring1.svg" alt="" className="h-9 w-9" draggable={false} />
+            <Studi className="h-10 w-11" />
             <div className="flex-1">
               <p className="font-display text-base font-bold text-[#e8b84b]">{c.title}</p>
               <p className="text-xs text-[#8aab96]">{c.subtitle}</p>
@@ -937,31 +766,10 @@ export function ChatWidget() {
           setOpen(false)
         }}
         style={{ left: pos.x, top: pos.y, width: BTN, height: BTN, touchAction: 'none', transition: buttonTransition }}
-        className="group fixed z-50 flex cursor-grab select-none items-center justify-center rounded-full border-2 border-[#e8b84b] bg-[#122b1e] shadow-xl active:cursor-grabbing"
+        className="group fixed z-50 flex cursor-grab select-none items-center justify-center rounded-full active:cursor-grabbing"
         aria-label={c.title}
       >
-        <style>{WAVE_CSS}</style>
-        <span className="studi-waves" aria-hidden="true" data-testid="chat-waves" ref={wavesRef}>
-          <span className="studi-glow" />
-          <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
-            <filter id="studi-warp" x="-20%" y="-20%" width="140%" height="140%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.02 0.032" numOctaves="1" seed="4" result="n">
-                {!reduceMotion && (
-                  <animate
-                    attributeName="baseFrequency"
-                    dur="16s"
-                    values="0.02 0.032;0.03 0.02;0.022 0.036;0.02 0.032"
-                    repeatCount="indefinite"
-                  />
-                )}
-              </feTurbulence>
-              <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </svg>
-          <span className="studi-dots" />
-          <span className="studi-dots-gold" />
-          <span className="studi-ring" />
-        </span>
+        <Studi className="h-full w-full drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)]" />
         {!dragging && (
           <span
             role="tooltip"

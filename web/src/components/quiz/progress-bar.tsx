@@ -10,8 +10,8 @@ export function ProgressBar({ label, detail, value }: ProgressBarProps) {
   return (
     <div>
       <div className="mb-2 flex justify-between gap-4 text-sm font-medium text-cream">
-        <span>{label}</span>
-        <span className="text-sage">{detail}</span>
+        <span className="whitespace-nowrap">{label}</span>
+        <span className="text-right text-sage">{detail}</span>
       </div>
       <div
         role="progressbar"

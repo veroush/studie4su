@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useRouteContext } from '@tanstack/react-router'
 import { Menu, X } from 'lucide-react'
 import { buttonClass } from '@/components/common/button'
+import { Logo } from '@/components/common/logo'
 import { ProfileDropdown } from './profile-dropdown'
 import { MobileNav } from './mobile-nav'
 import { LangToggle } from './lang-toggle'
@@ -44,9 +45,7 @@ export function Navbar() {
         {t('nav.skip')}
       </a>
       <div className="container-page flex h-[68px] items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-        <Link to="/" className="justify-self-start whitespace-nowrap font-display text-2xl font-bold text-gold">
-          Studie<span className="text-white">4SU</span>
-        </Link>
+        <Logo className="justify-self-start" />
 
         <nav className="hidden h-full items-center gap-1 lg:flex">
           {NAV_LINKS.map((link) => {

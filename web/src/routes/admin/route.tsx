@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
+import { Studi } from '@/components/common/studi'
 import { getSession } from '@/lib/get-session'
 import { authClient } from '@/lib/auth-client'
 import '@/styles/admin.css'
@@ -147,8 +148,11 @@ function RouteComponent() {
     <div className="admin-shell">
       <aside className={`sidebar${sidebarOpen ? ' open' : ''}`} role="navigation" aria-label="Main navigation">
         <div className="sidebar-header">
-          <span className="logo-title">Studie4SU</span>
-          <span className="logo-subtitle">Admin Panel</span>
+          <Studi className="logo-mark" />
+          <div className="logo-text">
+            <span className="logo-title">Studie4SU</span>
+            <span className="logo-subtitle">Admin Panel</span>
+          </div>
         </div>
 
         <nav className="sidebar-nav">

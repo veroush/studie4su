@@ -1,55 +1,64 @@
 // web/src/server/routes/ai-quiz.ts
-// AI-quiz (Akinator-achtig). Hybride opzet:
-// - de server (ai-quiz/engine.ts) bepaalt WAT er gevraagd wordt en rangschikt opleidingen uit de database;
-// - Gemini formuleert alleen de vragen en schrijft de persoonlijke uitleg.
-// Zonder Gemini (geen key, storing, limiet) werkt de quiz door met vaste vragen en vaste redenen.
+// AI-quiz, zoals Akinator: van algemene vragen naar één opleiding op één school.
+// - de server kiest de vragen uit een vaste vragenbank en berekent de kansen (ai-quiz/belief.ts);
+// - Gemini begrijpt wat een leerling zelf typt en schrijft de persoonlijke uitleg, nooit de vragen.
+// Zonder Gemini (geen key, storing, limiet) werkt de quiz door, met vaste redenen.
+// Alle teksten gaan in het Nederlands én Engels naar de browser, zodat wisselen van taal meteen werkt.
 // Login verplicht (requireAuth in app.ts + controle hieronder). De tussenstand zit in een ondertekend token.
 import { Hono } from "hono";
 import { prisma } from "../../db";
 import {
-	applyTags,
-	askedAfter,
+	answeredCount,
+	buildModel,
+	clusterMass,
+	computeBelief,
 	confidence,
-	distribution,
-	emptyProfile,
-	type Lang,
-	MAX_TURNS,
-	MIN_TURNS,
-	matchPct,
-	pickDimensions,
-	type Ranked,
-	rank,
+	FINISH_FROM,
+	type Given,
+	hasMatch,
+	likedFacets,
+	MAX_GUESSES,
+	MAX_QUESTIONS,
+	MIN_QUESTIONS,
+	type Model,
+	matchPercent,
+	mergeSignals,
+	type Progress,
+	pickQuestion,
+	pickResults,
+	rankQuestions,
 	reasonsFor,
-	selectResults,
-	shouldStop,
-	topCluster,
-	topFacets,
-} from "../ai-quiz/engine";
+	remaining,
+	shouldGuess,
+} from "../ai-quiz/belief";
 import {
 	CLUSTER_LABELS,
-	FACET_BY_ID,
-	type IndexedProgram,
+	CLUSTERS,
 	indexPrograms,
-	isCluster,
 	type ProgramRow,
 } from "../ai-quiz/facets";
 import { takeGemini, takeIp, takeStart } from "../ai-quiz/limits";
 import {
+	cleanAbout,
 	explainPrompt,
 	explainSchema,
 	parseExplanations,
-	parseQuestion,
-	questionPrompt,
-	questionSchema,
+	parseSignals,
+	signalPrompt,
+	signalSchema,
 } from "../ai-quiz/prompts";
 import {
-	dimensionQuestion,
-	interestsQuestion,
-	levelQuestion,
-	type Pending,
-} from "../ai-quiz/templates";
+	ANSWERS,
+	type Answer,
+	BANK_BY_ID,
+	LEVEL_ID,
+	LEVEL_TEXT,
+	levelOptions,
+	type Text,
+	UNKNOWN,
+} from "../ai-quiz/questions";
 import { type QuizState, signState, verifyState } from "../ai-quiz/token";
-import { generate } from "../lib/gemini";
+import { generate, withTimeout } from "../lib/gemini";
 import type { AuthVariables } from "../middleware/session";
 
 const aiQuizRoutes = new Hono<{ Variables: AuthVariables }>();
@@ -57,44 +66,56 @@ const aiQuizRoutes = new Hono<{ Variables: AuthVariables }>();
 // biome-ignore lint/suspicious/noExplicitAny: Prisma-client is in tests gemockt
 const db = prisma as any;
 
+// Eigen woorden zijn een extraatje: duurt het te lang, dan begint de quiz zonder.
+const ABOUT_TIMEOUT_MS = 8_000;
+
+type State = Omit<QuizState, "iat" | "exp" | "v">;
+
 // ── Opleidingen uit de database (1 minuut bewaard, behalve in tests) ──────────────────────────
-let programCache: { at: number; data: IndexedProgram[] } | null = null;
-async function loadPrograms(): Promise<IndexedProgram[]> {
+let modelCache: { at: number; model: Model } | null = null;
+async function loadModel(): Promise<Model> {
 	if (
 		process.env.NODE_ENV !== "test" &&
-		programCache &&
-		Date.now() - programCache.at < 60_000
+		modelCache &&
+		Date.now() - modelCache.at < 60_000
 	)
-		return programCache.data;
+		return modelCache.model;
 	const rows: ProgramRow[] = await db.studyProgram.findMany({
-		include: { school: { select: { id: true, name: true, shortName: true } } },
+		include: {
+			school: { select: { id: true, name: true, shortName: true, type: true } },
+		},
 		take: 500,
 	});
-	const data = indexPrograms(rows);
-	programCache = { at: Date.now(), data };
-	return data;
+	const model = buildModel(indexPrograms(rows));
+	modelCache = { at: Date.now(), model };
+	return model;
 }
 
-// Startvraag 1 gebruikt de diploma-opties van de gewone quiz (vraag q_diplomas) als die er zijn.
-async function firstQuestion(lang: Lang): Promise<Pending> {
+// Vraag 1 gebruikt de diploma-opties van de gewone quiz (vraag q_diplomas) als die er zijn.
+async function loadLevelOptions() {
 	try {
 		const q = await db.question.findUnique({
 			where: { id: "q_diplomas" },
 			include: { options: { orderBy: { id: "asc" } } },
 		});
-		return levelQuestion(lang, q?.options);
+		return levelOptions(q?.options);
 	} catch {
-		return levelQuestion(lang);
+		return levelOptions();
 	}
 }
 
-const publicQuestion = (p: Pending) => ({
-	id: p.qid,
-	text: p.text,
-	type: p.type,
-	options: p.options.map((o) => ({ id: o.id, text: o.text })),
-});
+const publicText = (t: Text) => ({ text: t.nl, textEn: t.en });
+function publicQuestion(id: string) {
+	const q = BANK_BY_ID.get(id);
+	return {
+		id,
+		...publicText(q ?? { nl: "", en: "" }),
+		type: "single" as const,
+		options: ANSWERS.map((a) => ({ id: a.id, ...publicText(a) })),
+	};
+}
 
+// ── Gemini ───────────────────────────────────────────────────────────────────────────────────
 const geminiReady = (uid: string) =>
 	!!process.env.GEMINI_API_KEY && takeGemini(uid);
 
@@ -107,111 +128,109 @@ function logUsage(kind: string, response: unknown) {
 		);
 }
 
-// Volgende vraag: Gemini formuleert over de gekozen dimensies; lukt dat niet, dan een vaste vraag.
-async function nextQuestion(
-	state: QuizState,
-	ranked: Ranked[],
-	dims: string[],
+/**
+ * Vertaalt eigen woorden naar antwoorden. Null = niet gelukt (de quiz gaat dan gewoon door).
+ * De tekst zelf wordt niet bewaard, niet gelogd en komt niet in het token.
+ */
+async function understand(
+	about: string,
 	uid: string,
-): Promise<Pending | null> {
-	const qid = `q${state.answered + 1}`;
-	if (dims.length && geminiReady(uid)) {
-		try {
-			const { system, user } = questionPrompt(
-				state.lang,
-				dims,
-				state.history,
-				ranked,
-			);
-			const response = await generate({
-				contents: [{ role: "user", parts: [{ text: user }] }],
-				config: {
-					systemInstruction: system,
-					responseMimeType: "application/json",
-					responseSchema: questionSchema,
-					maxOutputTokens: 1024,
-				},
-			});
-			logUsage("vraag", response);
-			const parsed = parseQuestion(
-				response.text,
-				dims,
-				state.lang,
-				qid,
-				state.history,
-			);
-			if (parsed) return parsed;
-			console.warn("AI-quiz: ongeldige vraag van Gemini, vaste vraag gebruikt");
-		} catch (err: unknown) {
-			console.warn(
-				"AI-quiz: Gemini niet beschikbaar voor vraag, vaste vraag gebruikt",
-				(err as { status?: number })?.status ?? "",
-			);
-		}
-	}
-	for (const d of dims) {
-		const q = dimensionQuestion(d, state.lang, qid);
-		if (q) return q;
-	}
-	return null;
-}
-
-function factorsFor(r: Ranked, state: QuizState): string[] {
-	const out: string[] = [];
-	const cl = r.program.cluster;
-	if (isCluster(cl) && r.parts.cluster >= 0.5)
-		out.push(`strong interest in ${CLUSTER_LABELS.en[cl]}`);
-	for (const f of topFacets(state.profile, r.program))
-		out.push(`likes ${FACET_BY_ID.get(f)?.en ?? f}`);
-	if (state.profile.level && r.program.requiredLevel) {
-		out.push(
-			state.profile.level < r.program.requiredLevel
-				? "may not meet the required level yet"
-				: "prior education fits the requirements",
+	rejected?: string,
+): Promise<Given[] | null> {
+	if (!geminiReady(uid)) return null;
+	try {
+		const { system, user } = signalPrompt(about, rejected);
+		const response = await withTimeout(
+			() =>
+				generate({
+					contents: [{ role: "user", parts: [{ text: user }] }],
+					config: {
+						systemInstruction: system,
+						responseMimeType: "application/json",
+						responseSchema: signalSchema,
+						maxOutputTokens: 1024,
+					},
+				}),
+			ABOUT_TIMEOUT_MS,
 		);
+		logUsage("eigen woorden", response);
+		return parseSignals(response.text);
+	} catch (err: unknown) {
+		console.warn(
+			"AI-quiz: eigen woorden niet verwerkt",
+			(err as { status?: number })?.status ?? "",
+		);
+		return null;
 	}
-	return out;
 }
 
-async function finish(state: QuizState, ranked: Ranked[], uid: string) {
-	const lang = state.lang;
-	const picks = selectResults(ranked);
-	const reasons = new Map(
-		picks.map((r) => [r.program.id, reasonsFor(r, state.profile, lang)]),
-	);
-	const best = picks[0];
-	const cluster = topCluster(state.profile, best?.program.cluster);
-	let summary =
-		lang === "en"
-			? `Based on your answers, ${CLUSTER_LABELS.en[cluster]} suits you best.`
-			: `Op basis van je antwoorden past ${CLUSTER_LABELS.nl[cluster]} het best bij jou.`;
+/** Wat Studi begreep, voor op het scherm. Null als er niets getypt was. */
+function publicUnderstood(about: string, signals: Given[] | null) {
+	if (!about) return null;
+	return {
+		ok: signals !== null,
+		items: (signals ?? []).flatMap((s) => {
+			const q = BANK_BY_ID.get(s.q);
+			return q
+				? [{ id: q.id, positive: s.a < UNKNOWN, ...publicText(q.label) }]
+				: [];
+		}),
+	};
+}
 
-	if (picks.length && geminiReady(uid)) {
+async function explain(
+	model: Model,
+	picks: number[],
+	reasons: Map<string, Text[]>,
+	given: Given[],
+) {
+	const ids = picks.map((i) => model.programs[i].id);
+	const { system, user } = explainPrompt(
+		picks.map((i) => ({
+			program: model.programs[i],
+			factors: (reasons.get(model.programs[i].id) ?? []).map((r) => r.en),
+		})),
+		given,
+	);
+	const response = await generate({
+		contents: [{ role: "user", parts: [{ text: user }] }],
+		config: {
+			systemInstruction: system,
+			responseMimeType: "application/json",
+			responseSchema: explainSchema,
+			maxOutputTokens: 4096,
+		},
+	});
+	logUsage("uitleg", response);
+	return parseExplanations(response.text, ids);
+}
+
+// ── Raden ────────────────────────────────────────────────────────────────────────────────────
+async function guess(
+	state: State,
+	model: Model,
+	belief: number[],
+	understood: ReturnType<typeof publicUnderstood>,
+) {
+	const match = hasMatch(model, belief, state);
+	const picks = match ? pickResults(belief) : [];
+	const best = picks.length ? model.programs[picks[0]] : null;
+	const mass = clusterMass(model, belief);
+	const cluster = CLUSTERS.reduce((a, b) => (mass[b] > mass[a] ? b : a));
+	const reasons = new Map(
+		picks.map((i) => [model.programs[i].id, reasonsFor(model, i, state)]),
+	);
+	let summary: Text = {
+		nl: `Op basis van je antwoorden past ${CLUSTER_LABELS.nl[cluster]} het best bij jou.`,
+		en: `Based on your answers, ${CLUSTER_LABELS.en[cluster]} suits you best.`,
+	};
+
+	if (best && geminiReady(state.uid)) {
 		try {
-			const { system, user } = explainPrompt(
-				lang,
-				picks.map((r) => ({ r, factors: factorsFor(r, state) })),
-				state.history,
-			);
-			const response = await generate({
-				contents: [{ role: "user", parts: [{ text: user }] }],
-				config: {
-					systemInstruction: system,
-					responseMimeType: "application/json",
-					responseSchema: explainSchema,
-					maxOutputTokens: 2048,
-				},
-			});
-			logUsage("uitleg", response);
-			const parsed = parseExplanations(
-				response.text,
-				picks.map((r) => r.program.id),
-			);
-			if (parsed) {
-				if (parsed.summary) summary = parsed.summary;
-				for (const [id, why] of parsed.why)
-					reasons.set(id, [why, ...(reasons.get(id) ?? [])]);
-			}
+			const parsed = await explain(model, picks, reasons, state.given);
+			if (parsed?.summary) summary = parsed.summary;
+			for (const [id, why] of parsed?.why ?? [])
+				reasons.set(id, [why, ...(reasons.get(id) ?? [])]);
 		} catch (err: unknown) {
 			console.warn(
 				"AI-quiz: geen uitleg van Gemini, vaste redenen gebruikt",
@@ -221,17 +240,18 @@ async function finish(state: QuizState, ranked: Ranked[], uid: string) {
 	}
 
 	// Anoniem bewaren voor de statistieken, net als de gewone quiz: geen userId, geen antwoorden.
-	if (best) {
+	// Alleen de eerste gok telt, anders telt één quiz meer keren mee.
+	if (best && state.guesses === 0) {
 		try {
 			await db.quizResult.create({
 				data: {
-					programId: best.program.id,
+					programId: best.id,
 					topCluster: cluster,
 					studentId: null,
 					scores: {
 						source: "ai",
-						clusterScores: state.profile.c,
-						facetScores: state.profile.fPos,
+						clusterScores: mass,
+						facetScores: likedFacets(state.given),
 					},
 				},
 			});
@@ -240,26 +260,77 @@ async function finish(state: QuizState, ranked: Ranked[], uid: string) {
 		}
 	}
 
+	const guesses = state.guesses + 1;
+	const token = signState({
+		...state,
+		pending: null,
+		guess: best?.id ?? null,
+		guesses,
+		guessedAt: answeredCount(state),
+	});
+	// Alternatieven mogen geen hoger percentage tonen dan de gok zelf.
+	let cap = 98;
 	return {
 		status: "done" as const,
-		summary,
-		results: picks.map((r) => ({
-			id: r.program.id,
-			title: r.program.name,
-			school: r.program.school?.name ?? "",
-			schoolId: r.program.school?.id ?? "",
-			description: r.program.description ?? "",
-			requiredLevel: r.program.levelRequired ?? "",
-			duration: r.program.duration ?? "",
-			tuitionCost: r.program.tuitionCost ?? "",
-			cluster: r.program.cluster,
-			match: matchPct(r.score),
-			reasons: reasons.get(r.program.id) ?? [],
-		})),
+		token,
+		canContinue: !!best && guesses < MAX_GUESSES,
+		understood,
+		summary: match ? summary.nl : "",
+		summaryEn: match ? summary.en : "",
+		results: picks.map((i) => {
+			const p = model.programs[i];
+			const why = reasons.get(p.id) ?? [];
+			cap = Math.min(cap, matchPercent(model, i, state));
+			return {
+				id: p.id,
+				title: p.name,
+				school: p.school?.name ?? "",
+				schoolId: p.school?.id ?? "",
+				description: p.description ?? "",
+				descriptionEn: p.descriptionEn || p.description || "",
+				requiredLevel: p.levelRequired ?? "",
+				duration: p.duration ?? "",
+				tuitionCost: p.tuitionCost ?? "",
+				cluster: p.cluster,
+				match: cap,
+				reasons: why.map((r) => r.nl),
+				reasonsEn: why.map((r) => r.en),
+			};
+		}),
 	};
 }
 
-const readLang = (v: unknown): Lang => (v === "en" ? "en" : "nl");
+/** De volgende vraag, of een gok als we genoeg weten. */
+async function advance(
+	state: State,
+	finishNow = false,
+	understood: ReturnType<typeof publicUnderstood> = null,
+) {
+	const model = await loadModel();
+	const belief = computeBelief(model, state);
+	const n = answeredCount(state);
+	const ranked = rankQuestions(model, belief, state);
+	const done =
+		finishNow || shouldGuess(model, belief, ranked, n, state.guessedAt);
+	const next = done ? null : pickQuestion(ranked);
+	if (!next) return guess(state, model, belief, understood);
+
+	return {
+		status: "question" as const,
+		token: signState({ ...state, pending: next.id, guess: null }),
+		question: publicQuestion(next.id),
+		turn: n + 1,
+		minTurns: MIN_QUESTIONS,
+		maxTurns: MAX_QUESTIONS,
+		confidence: confidence(belief),
+		remaining: remaining(belief),
+		// Pas aanbieden als er ook echt iets aan te raden is.
+		canFinish: n >= FINISH_FROM && hasMatch(model, belief, state),
+		understood,
+	};
+}
+
+// ── Routes ───────────────────────────────────────────────────────────────────────────────────
 const clientIp = (h: (name: string) => string | undefined) =>
 	h("x-forwarded-for")?.split(",")[0]?.trim() || h("x-real-ip") || "local";
 
@@ -271,119 +342,106 @@ aiQuizRoutes.use("*", async (c, next) => {
 	await next();
 });
 
+// Body: { about?: string }  (eigen woorden van de leerling, optioneel)
 aiQuizRoutes.post("/start", async (c) => {
 	const user = c.get("user") as { id: string };
 	const body = await c.req.json().catch(() => ({}));
-	const lang = readLang(body?.lang);
 	if (!takeStart(user.id)) return c.json({ error: "quota" }, 429);
 
-	const pending = await firstQuestion(lang);
+	const about = cleanAbout(body?.about);
+	const [options, model, signals] = await Promise.all([
+		loadLevelOptions(),
+		loadModel(),
+		about ? understand(about, user.id) : null,
+	]);
 	const token = signState({
 		uid: user.id,
-		lang,
-		answered: 0,
-		profile: emptyProfile(),
-		asked: [],
-		history: [],
-		pending,
+		level: 0,
+		given: signals ?? [],
+		rejected: [],
+		pending: LEVEL_ID,
+		levels: options.map((o) => o.level),
+		guess: null,
+		guesses: 0,
+		guessedAt: null,
 	});
 	return c.json({
 		token,
-		question: publicQuestion(pending),
+		question: {
+			id: LEVEL_ID,
+			...publicText(LEVEL_TEXT),
+			type: "single" as const,
+			options: options.map((o) => ({ id: o.id, ...publicText(o.text) })),
+		},
 		turn: 1,
-		minTurns: MIN_TURNS,
-		maxTurns: MAX_TURNS,
+		minTurns: MIN_QUESTIONS,
+		maxTurns: MAX_QUESTIONS,
 		confidence: 0,
+		remaining: model.programs.length,
 		canFinish: false,
+		understood: publicUnderstood(about, signals),
 	});
 });
 
+// Body: { token, optionIds: [id] }           een vraag beantwoorden
+//       { token, finish: true }              nu resultaten tonen (vanaf FINISH_FROM antwoorden)
+//       { token, reject: true, about?: string }  de gok past niet, verder vragen
 aiQuizRoutes.post("/answer", async (c) => {
 	const user = c.get("user") as { id: string };
 	const body = await c.req.json().catch(() => ({}));
-	const state = verifyState(body?.token, user.id);
-	if (!state || !state.pending) return c.json({ error: "expired" }, 409);
-	state.lang = readLang(body?.lang ?? state.lang);
+	const verified = verifyState(body?.token, user.id);
+	if (!verified) return c.json({ error: "expired" }, 409);
+	const { iat: _iat, exp: _exp, v: _v, ...state } = verified;
 
-	const finishNow = body?.finish === true;
-	const ids: unknown[] = Array.isArray(body?.optionIds) ? body.optionIds : [];
-	if (ids.length > 10 || !ids.every((id) => typeof id === "string"))
-		return c.json({ error: "Ongeldige keuze" }, 400);
-	const unique = [...new Set(ids as string[])];
-	const pending = state.pending;
-	const chosen = pending.options.filter((o) => unique.includes(o.id));
-	if (chosen.length !== unique.length)
-		return c.json({ error: "Ongeldige keuze" }, 400);
-	if (!finishNow && chosen.length === 0)
-		return c.json({ error: "Kies een antwoord" }, 400);
-	if (pending.type === "single" && chosen.length > 1)
+	if (body?.reject === true) {
+		if (!state.guess || state.guesses >= MAX_GUESSES)
+			return c.json({ error: "Er is geen gok om af te wijzen" }, 400);
+		const about = cleanAbout(body?.about);
+		const model = await loadModel();
+		const name = model.programs.find((p) => p.id === state.guess)?.name;
+		const signals = about ? await understand(about, user.id, name) : null;
+		return c.json(
+			await advance(
+				{
+					...state,
+					rejected: [...state.rejected, state.guess],
+					given: mergeSignals(state.given, signals ?? []),
+					guess: null,
+				},
+				false,
+				publicUnderstood(about, signals),
+			),
+		);
+	}
+
+	if (!state.pending) return c.json({ error: "expired" }, 409);
+	if (body?.finish === true) {
+		if (answeredCount(state) < FINISH_FROM || state.pending === LEVEL_ID)
+			return c.json({ error: "Beantwoord eerst nog een paar vragen" }, 400);
+		return c.json(await advance({ ...state, pending: null }, true));
+	}
+
+	const id = Array.isArray(body?.optionIds) ? body.optionIds[0] : undefined;
+	if (typeof id !== "string" || body.optionIds.length !== 1)
 		return c.json({ error: "Kies één antwoord" }, 400);
-	// Eerst het niveau weten: de eerste vraag kan niet overgeslagen worden.
-	if (finishNow && state.answered < MIN_TURNS && chosen.length === 0)
-		return c.json({ error: "Kies een antwoord" }, 400);
 
-	if (chosen.length) {
-		const tags = chosen.flatMap((o) => o.tags);
-		state.profile = applyTags(state.profile, tags);
-		state.asked = [
-			...new Set([
-				...state.asked,
-				...askedAfter(pending.dims, tags, pending.source === "anchor"),
-			]),
-		];
-		state.history = [
-			...state.history,
-			{
-				q: pending.text.slice(0, 160),
-				a: chosen
-					.map((o) => o.text)
-					.join(", ")
-					.slice(0, 120),
-			},
-		].slice(-MAX_TURNS);
-		state.answered += 1;
+	let progress: Progress;
+	if (state.pending === LEVEL_ID) {
+		const index = /^o\d{1,2}$/.test(id) ? Number(id.slice(1)) - 1 : -1;
+		const level = state.levels?.[index];
+		if (level === undefined) return c.json({ error: "Ongeldige keuze" }, 400);
+		progress = { ...state, level };
+	} else {
+		const a = ANSWERS.findIndex((x) => x.id === id);
+		if (a < 0) return c.json({ error: "Ongeldige keuze" }, 400);
+		progress = {
+			...state,
+			given: [...state.given, { q: state.pending, a: a as Answer }],
+		};
 	}
-
-	const programs = await loadPrograms();
-	const ranked = rank(state.profile, programs);
-	const probs = distribution(ranked);
-	const dims = pickDimensions(ranked, state.asked, 2);
-	const conf = confidence(probs);
-
-	// Na de niveauvraag komt altijd de brede interessevraag.
-	let next: Pending | null = null;
-	if (!shouldStop(state.answered, probs, dims[0]?.h ?? 0, finishNow)) {
-		next =
-			state.answered === 1
-				? interestsQuestion(state.lang)
-				: await nextQuestion(
-						state,
-						ranked,
-						dims.map((d) => d.id),
-						user.id,
-					);
-	}
-	if (!next) return c.json(await finish(state, ranked, user.id));
-
-	const token = signState({
-		uid: user.id,
-		lang: state.lang,
-		answered: state.answered,
-		profile: state.profile,
-		asked: state.asked,
-		history: state.history,
-		pending: next,
-	});
-	return c.json({
-		status: "question" as const,
-		token,
-		question: publicQuestion(next),
-		turn: state.answered + 1,
-		minTurns: MIN_TURNS,
-		maxTurns: MAX_TURNS,
-		confidence: conf,
-		canFinish: state.answered >= MIN_TURNS,
-	});
+	return c.json(
+		await advance({ ...state, ...progress, pending: null, levels: undefined }),
+	);
 });
 
 export default aiQuizRoutes;

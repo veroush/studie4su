@@ -1,8 +1,8 @@
 // web/src/server/ai-quiz/facets.ts
-// Vaste woordenlijst ("facetten") waarmee de AI-quiz opleidingen en antwoorden beschrijft.
+// Vaste woordenlijst ("facetten") waarmee beide quizzen opleidingen en antwoorden beschrijven.
 // Een facet heeft zoekwoorden (stems) die in de naam of omschrijving van een opleiding uit de
-// database moeten voorkomen. Gemini mag alleen facetten uit deze lijst gebruiken; de server
-// rekent er zelf mee. Zo blijft de ranking voorspelbaar en gebaseerd op echte database-rijen.
+// database moeten voorkomen. De server rekent er zelf mee. Zo blijft de ranking voorspelbaar en
+// gebaseerd op echte database-rijen.
 
 export type Cluster = "TECH" | "MED" | "BUS" | "SOC" | "EDU" | "SCI" | "LAW";
 export const CLUSTERS: Cluster[] = [
@@ -42,10 +42,6 @@ export type Facet = {
 	id: string;
 	nl: string;
 	en: string;
-	/** Korte omschrijving voor Gemini: waar gaat dit facet over? */
-	hint: string;
-	/** Studierichting waar dit facet bij hoort (telt mee in de cluster-score). */
-	lean?: Partial<Record<Cluster, number>>;
 	/** Zoekwoorden in de naam van de opleiding (sterk signaal). */
 	name?: string[];
 	/** Zoekwoorden in omschrijving/beroepen (zwakker signaal, bijv. vakkenpakket). */
@@ -59,8 +55,6 @@ export const FACETS: Facet[] = [
 		id: "computers",
 		nl: "computers en programmeren",
 		en: "computers and programming",
-		hint: "software, apps, ICT, data",
-		lean: { TECH: 2 },
 		name: [
 			"informatie",
 			"ict",
@@ -74,8 +68,6 @@ export const FACETS: Facet[] = [
 		id: "data",
 		nl: "data en statistiek",
 		en: "data and statistics",
-		hint: "analysing numbers and data",
-		lean: { SCI: 1, TECH: 1 },
 		name: ["statist", "data"],
 		text: ["statistiek"],
 	},
@@ -83,8 +75,6 @@ export const FACETS: Facet[] = [
 		id: "math",
 		nl: "wiskunde",
 		en: "mathematics",
-		hint: "school subject maths",
-		lean: { SCI: 1, TECH: 1 },
 		name: ["wiskunde"],
 		text: ["wiskunde", "mathemat"],
 	},
@@ -92,8 +82,6 @@ export const FACETS: Facet[] = [
 		id: "physics",
 		nl: "natuurkunde",
 		en: "physics",
-		hint: "school subject physics",
-		lean: { TECH: 1, SCI: 1 },
 		name: ["natuurkunde"],
 		text: ["natuurkunde", "physics"],
 	},
@@ -101,8 +89,6 @@ export const FACETS: Facet[] = [
 		id: "chemistry",
 		nl: "scheikunde en lab",
 		en: "chemistry and lab work",
-		hint: "chemistry, experiments, laboratory",
-		lean: { SCI: 2 },
 		name: [
 			"scheikunde",
 			"laborator",
@@ -116,8 +102,6 @@ export const FACETS: Facet[] = [
 		id: "biology",
 		nl: "biologie",
 		en: "biology",
-		hint: "living things, plants, the human body",
-		lean: { SCI: 1, MED: 1 },
 		name: ["biolog", "animal", "agronom"],
 		text: ["biologie", "biology"],
 	},
@@ -125,32 +109,24 @@ export const FACETS: Facet[] = [
 		id: "electro",
 		nl: "elektrotechniek",
 		en: "electrical engineering",
-		hint: "electricity, circuits, energy",
-		lean: { TECH: 2 },
 		name: ["elektro", "electro"],
 	},
 	{
 		id: "machines",
 		nl: "machines en werktuigen",
 		en: "machines and mechanics",
-		hint: "engines, mechanics, building machines",
-		lean: { TECH: 2 },
 		name: ["werktuig", "mechani"],
 	},
 	{
 		id: "construction",
 		nl: "bouwen en infrastructuur",
 		en: "construction and infrastructure",
-		hint: "buildings, roads, bridges, water works",
-		lean: { TECH: 2 },
 		name: ["bouwkunde", "infrastructuur", "civiel", "civil"],
 	},
 	{
 		id: "earth",
 		nl: "aarde, mijnbouw en olie",
 		en: "earth, mining and oil",
-		hint: "geology, mining, petroleum, water",
-		lean: { TECH: 1, SCI: 1 },
 		name: [
 			"geowetenschap",
 			"geoscien",
@@ -164,32 +140,24 @@ export const FACETS: Facet[] = [
 		id: "agriculture",
 		nl: "landbouw en voedsel",
 		en: "agriculture and food",
-		hint: "farming, crops, food production",
-		lean: { TECH: 1, SCI: 1 },
 		name: ["agrar", "agronom", "agri", "food", "landbouw", "crop", "gewas"],
 	},
 	{
 		id: "animals",
 		nl: "dieren",
 		en: "animals",
-		hint: "animal care and production",
-		lean: { SCI: 1, TECH: 1 },
 		name: ["animal", "dier"],
 	},
 	{
 		id: "environment",
 		nl: "milieu en duurzaamheid",
 		en: "environment and sustainability",
-		hint: "nature conservation, climate, sustainable use",
-		lean: { SCI: 2 },
 		name: ["milieu", "sustainab", "duurza", "natural resources"],
 	},
 	{
 		id: "outdoors",
 		nl: "buiten werken",
 		en: "working outdoors",
-		hint: "field work outside an office",
-		lean: { TECH: 1, SCI: 1 },
 		name: [
 			"agrar",
 			"agronom",
@@ -206,8 +174,6 @@ export const FACETS: Facet[] = [
 		id: "research",
 		nl: "onderzoek doen",
 		en: "doing research",
-		hint: "experiments, science, academic research",
-		lean: { SCI: 2 },
 		name: [
 			"natuurkunde",
 			"scheikunde",
@@ -225,8 +191,6 @@ export const FACETS: Facet[] = [
 		id: "health",
 		nl: "gezondheid en patiënten",
 		en: "health and patients",
-		hint: "medicine, care for patients",
-		lean: { MED: 3 },
 		name: [
 			"geneeskunde",
 			"fysiotherap",
@@ -240,16 +204,12 @@ export const FACETS: Facet[] = [
 		id: "movement",
 		nl: "lichaam en beweging",
 		en: "body and movement",
-		hint: "physiotherapy, sports, rehabilitation",
-		lean: { MED: 2 },
 		name: ["fysiotherap", "sport", "beweg"],
 	},
 	{
 		id: "people",
 		nl: "met mensen werken",
 		en: "working with people",
-		hint: "helping, guiding or caring for people",
-		lean: { SOC: 1, EDU: 1, MED: 1 },
 		name: [
 			"psycholog",
 			"human resource",
@@ -265,24 +225,18 @@ export const FACETS: Facet[] = [
 		id: "business",
 		nl: "bedrijf en management",
 		en: "business and management",
-		hint: "running and organising companies",
-		lean: { BUS: 3 },
 		name: ["bedrijfskunde", "business", "management", "enterprise"],
 	},
 	{
 		id: "finance",
 		nl: "geld en boekhouden",
 		en: "money and accounting",
-		hint: "finance, accounting, control",
-		lean: { BUS: 2 },
 		name: ["financ", "accounting", "control"],
 	},
 	{
 		id: "economics",
 		nl: "economie",
 		en: "economics",
-		hint: "how markets and economies work",
-		lean: { BUS: 2 },
 		name: ["econom"],
 		text: ["economie", "econom"],
 	},
@@ -290,96 +244,72 @@ export const FACETS: Facet[] = [
 		id: "marketing",
 		nl: "marketing en verkoop",
 		en: "marketing and sales",
-		hint: "selling, promotion, real estate",
-		lean: { BUS: 2 },
 		name: ["marketing", "makelaar", "vastgoed"],
 	},
 	{
 		id: "entrepreneur",
 		nl: "ondernemen",
 		en: "entrepreneurship",
-		hint: "starting your own business, innovation",
-		lean: { BUS: 2 },
 		name: ["enterprise", "ondernem", "innovation", "agribusiness", "small"],
 	},
 	{
 		id: "hr",
 		nl: "personeel en organisatie",
 		en: "people and organisations (HR)",
-		hint: "human resources, staff, teams",
-		lean: { BUS: 2, SOC: 1 },
 		name: ["human resource"],
 	},
 	{
 		id: "hospitality",
 		nl: "toerisme en gastvrijheid",
 		en: "tourism and hospitality",
-		hint: "hotels, tourism, guests",
-		lean: { BUS: 2 },
 		name: ["hospitality", "touris", "toeris"],
 	},
 	{
 		id: "international",
 		nl: "internationaal",
 		en: "international",
-		hint: "working across countries",
-		lean: { BUS: 1 },
 		name: ["international"],
 	},
 	{
 		id: "law",
 		nl: "recht en regels",
 		en: "law and rules",
-		hint: "laws, justice, legal work",
-		lean: { LAW: 3 },
 		name: ["recht", "law", "juridi", "mediation"],
 	},
 	{
 		id: "government",
 		nl: "overheid en bestuur",
 		en: "government and public administration",
-		hint: "public sector, policy, governance",
-		lean: { LAW: 1, SOC: 2 },
 		name: ["public administration", "governance", "bestuur", "overheid"],
 	},
 	{
 		id: "psychology",
 		nl: "psychologie",
 		en: "psychology",
-		hint: "how people think and behave",
-		lean: { SOC: 3 },
 		name: ["psycholog"],
 	},
 	{
 		id: "society",
 		nl: "samenleving",
 		en: "society",
-		hint: "sociology, social issues, communities",
-		lean: { SOC: 3 },
 		name: ["sociolog", "maatschap", "social", "sociaal"],
 	},
 	{
 		id: "history",
 		nl: "geschiedenis en cultuur",
 		en: "history and culture",
-		hint: "the past, culture, heritage",
-		lean: { SOC: 2 },
 		name: ["geschiedenis", "history", "cultuur"],
 	},
 	{
 		id: "language",
 		nl: "taal en communicatie",
 		en: "language and communication",
-		hint: "writing, languages, communication",
-		lean: { SOC: 2, EDU: 1 },
 		name: ["taal", "nederlands", "language", "taal en communicatie"],
 	},
 	{
 		id: "teaching",
 		nl: "lesgeven",
 		en: "teaching",
-		hint: "teaching and education",
-		lean: { EDU: 3 },
 		name: [
 			"pedagog",
 			"leraar",
@@ -392,8 +322,6 @@ export const FACETS: Facet[] = [
 		id: "creative",
 		nl: "creatief en ontwerpen",
 		en: "creative work and design",
-		hint: "design, ideas, making things",
-		lean: { SOC: 1, TECH: 1 },
 		name: [
 			"marketing",
 			"bouwkunde",
@@ -406,8 +334,6 @@ export const FACETS: Facet[] = [
 		id: "leadership",
 		nl: "leidinggeven",
 		en: "leadership",
-		hint: "leading teams and organisations",
-		lean: { BUS: 1, SOC: 1 },
 		name: [
 			"management",
 			"administration",
@@ -420,8 +346,6 @@ export const FACETS: Facet[] = [
 		id: "art",
 		nl: "kunst en vormgeving",
 		en: "art and visual design",
-		hint: "drawing, painting, fashion, crafts",
-		lean: { SOC: 1 },
 		name: [
 			"kunst",
 			"beeldende",
@@ -435,8 +359,6 @@ export const FACETS: Facet[] = [
 		id: "music",
 		nl: "muziek en geluid",
 		en: "music and sound",
-		hint: "playing music, singing, sound engineering",
-		lean: { SOC: 1 },
 		name: ["music", "muziek", "sound"],
 	},
 	{
@@ -444,8 +366,6 @@ export const FACETS: Facet[] = [
 		id: "media",
 		nl: "journalistiek en media",
 		en: "journalism and media",
-		hint: "news, writing for media, public relations",
-		lean: { SOC: 1 },
 		name: ["journalist", "communicatiemanagement", "taal en communicatie"],
 		text: ["journalist", "redacteur", "voorlichter"],
 	},
@@ -453,25 +373,8 @@ export const FACETS: Facet[] = [
 		id: "faith",
 		nl: "geloof en zingeving",
 		en: "faith and meaning",
-		hint: "theology, church, ethics, spiritual care",
-		lean: { SOC: 1 },
 		name: ["theolog", "godsdienst"],
 		text: ["theolog", "kerk", "geestelijk"],
-	},
-	// Zachte facetten: geen zoekwoorden, ze tellen alleen mee via de studierichting.
-	{
-		id: "hands-on",
-		nl: "praktisch bezig zijn",
-		en: "hands-on work",
-		hint: "practical work, using your hands",
-		lean: { TECH: 1, MED: 1 },
-	},
-	{
-		id: "theory",
-		nl: "theorie en analyseren",
-		en: "theory and analysis",
-		hint: "reading, writing, thinking things through",
-		lean: { SOC: 1, LAW: 1, SCI: 1 },
 	},
 ];
 
@@ -486,7 +389,14 @@ export type ProgramRow = {
 	levelRequired: string | null;
 	tuitionCost: string | null;
 	careers: string | null;
-	school: { id: string; name: string; shortName?: string | null } | null;
+	descriptionEn?: string | null;
+	careersEn?: string | null;
+	school: {
+		id: string;
+		name: string;
+		shortName?: string | null;
+		type?: string | null;
+	} | null;
 };
 
 /** Opleiding met voorberekend facet-profiel en vereist niveau. */
@@ -547,7 +457,7 @@ export function requiredLevelOf(
 // Zoekwoorden matchen alleen aan het begin van een woord: "bouwkunde" telt dus niet
 // in "Werktuigbouwkunde" en "wetenschap" niet in "Rechtswetenschappen".
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const stemRe = (stems: string[] | undefined) =>
+export const stemRe = (stems: string[] | undefined) =>
 	stems?.length
 		? new RegExp(`(^|[^\\p{L}\\p{N}])(${stems.map(escapeRe).join("|")})`, "u")
 		: null;

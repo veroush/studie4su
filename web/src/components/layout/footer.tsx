@@ -1,4 +1,5 @@
 import { Link, useRouteContext } from '@tanstack/react-router'
+import { Logo } from '@/components/common/logo'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 const LINK = 'inline-flex min-h-8 items-center text-white/75 underline-offset-4 transition-colors duration-150 hover:text-gold hover:underline'
@@ -10,9 +11,7 @@ export function Footer() {
     <footer data-fi-cover="" className="surface-dark relative border-t border-gold/20 text-sm">
       <div className="container-page grid gap-10 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr] md:py-14">
         <div className="sm:col-span-2 md:col-span-1">
-          <Link to="/" className="font-display text-2xl font-bold text-gold">
-            Studie<span className="text-white">4SU</span>
-          </Link>
+          <Logo />
           <p className="mt-3 max-w-xs leading-relaxed text-sage">{t('footer.tagline')}</p>
         </div>
 
