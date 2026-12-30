@@ -105,8 +105,30 @@ describe("school", () => {
 				description: "Een school.",
 				descriptionEn: "A school.",
 			},
-			notes: ["Two phone numbers found"],
+			notes: ["Two phone numbers found", expect.stringContaining("Not found: Facebook, LinkedIn, YouTube.")],
 		});
+	});
+	it("meldt social links die Gemini niet kan zien (UNASAT)", async () => {
+		// Zo antwoordde Gemini echt: de Facebook-link staat op de site, maar alleen achter een icoon.
+		generateContent.mockResolvedValue(
+			answer({ name: "UNASAT", website: "https://www.unasat.sr/", facebookUrl: "", instagramUrl: "", linkedinUrl: "", youtubeUrl: "", notes: [] }),
+		);
+		const { status, data } = await post({ type: "school", url: "https://www.unasat.sr/" });
+		expect(status).toBe(200);
+		expect(data.fields).toEqual({ name: "UNASAT", website: "https://www.unasat.sr/" });
+		expect(data.notes).toEqual([expect.stringContaining("Not found: Facebook, Instagram, LinkedIn, YouTube.")]);
+	});
+	it("geeft geen melding als alle social links gevonden zijn", async () => {
+		const links = {
+			facebookUrl: "https://www.facebook.com/unasat/",
+			instagramUrl: "https://www.instagram.com/unasat",
+			linkedinUrl: "https://www.linkedin.com/company/unasat",
+			youtubeUrl: "https://www.youtube.com/@unasat",
+		};
+		generateContent.mockResolvedValue(answer({ name: "UNASAT", ...links, notes: [] }));
+		const { data } = await post({ type: "school", url: "https://www.unasat.sr/" });
+		expect(data.fields).toEqual({ name: "UNASAT", ...links });
+		expect(data.notes).toEqual([]);
 	});
 	it("gebruikt het antwoord niet als de website niet geopend kon worden", async () => {
 		generateContent.mockResolvedValue(answer({ name: "Verzonnen" }, "URL_RETRIEVAL_STATUS_ERROR"));

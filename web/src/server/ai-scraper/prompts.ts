@@ -21,6 +21,12 @@ export type ParsedFields = {
 
 const SCHOOL_TYPES = ["University", "HBO", "MBO"];
 const LEVELS = ["MAVO", "HAVO", "VWO", "MBO", "HBO"];
+const SOCIAL_LABELS = {
+	facebookUrl: "Facebook",
+	instagramUrl: "Instagram",
+	linkedinUrl: "LinkedIn",
+	youtubeUrl: "YouTube",
+};
 const MAX_OPTIONS = 40;
 const SHORT_MAX = 200;
 const LONG_MAX = 4000;
@@ -288,6 +294,15 @@ export function parseFields(
 			description: longText(d.descriptionNl),
 			descriptionEn: longText(d.descriptionEn),
 		};
+		// Gemini krijgt van URL Context meestal niet het adres achter een social-media-icoon te zien.
+		// Daarom zeggen we welke links ontbreken, zodat de beheerder ze zelf opzoekt.
+		const missing = Object.entries(SOCIAL_LABELS)
+			.filter(([key]) => !fields[key])
+			.map(([, label]) => label);
+		if (missing.length)
+			notes.push(
+				`Social links often can't be read automatically. Not found: ${missing.join(", ")}. Check the website and fill them in yourself.`,
+			);
 	} else if (type === "program") {
 		const cluster = line(d.cluster).toUpperCase();
 		const reqNl = longText(d.requirementsNl);
