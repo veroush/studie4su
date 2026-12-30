@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { AiScrapeBar } from '@/components/admin/ai-scrape-bar'
+import { refreshPublicData } from '@/lib/queries'
 import '@/styles/admin-openhouses.css'
 
 export const Route = createFileRoute('/admin/openhouses')({
@@ -93,6 +95,7 @@ function StatusBadge({ oh }: { oh: OpenHouse }) {
 }
 
 function RouteComponent() {
+  const queryClient = useQueryClient()
   const [openHouses, setOpenHouses] = useState<OpenHouse[] | null>(null)
   const [schools, setSchools] = useState<School[]>([])
   const [loadError, setLoadError] = useState(false)
@@ -297,6 +300,7 @@ function RouteComponent() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Save failed')
+      refreshPublicData(queryClient, 'openHouses')
 
       if (editingId) {
         setOpenHouses((prev) => (prev ?? []).map((oh) => (oh.id === editingId ? { ...oh, ...data } : oh)))
@@ -322,6 +326,7 @@ function RouteComponent() {
       const res = await fetch(`/api/admin/openhouses/${deleteTarget.id}`, { method: 'DELETE' })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Delete failed')
+      refreshPublicData(queryClient, 'openHouses')
       setOpenHouses((prev) => (prev ?? []).filter((oh) => oh.id !== deleteTarget.id))
       showToast('Open house deleted successfully', 'success')
       setDeleteTarget(null)

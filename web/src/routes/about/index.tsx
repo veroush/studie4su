@@ -7,34 +7,15 @@ import { TeamMemberCard } from '@/components/about/team-member-card'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useLanguage } from '@/lib/i18n/language-context'
 import { pageHead } from '@/lib/page-head'
+import { type AboutContent, aboutQuery } from '@/lib/queries'
 
 export const Route = createFileRoute('/about/')({
   head: () => pageHead('Over ons', 'Waarom vier studenten Studie4SU bouwden, en wie zij zijn.'),
+  loader: ({ context: { queryClient } }) => {
+    if (typeof window !== 'undefined') void queryClient.prefetchQuery(aboutQuery)
+  },
   component: About,
 })
-
-interface TeamMember {
-  name: string
-  role: string
-  roleEn?: string
-  bio: string
-  bioEn?: string
-  image: string
-}
-
-interface AboutContent {
-  hero: {
-    p1: string
-    p2: string
-    p3: string
-    p4: string
-    p1En?: string
-    p2En?: string
-    p3En?: string
-    p4En?: string
-  }
-  team: TeamMember[]
-}
 
 // Same static NL copy v1 shipped with — used if AdminSettings.aboutUs
 // hasn't been seeded yet, mirroring the fallback v1's about.js had.
@@ -92,15 +73,7 @@ const FALLBACK: AboutContent = {
 function About() {
   const { t, lang } = useLanguage()
   usePageTitle(t('about.label'))
-  const { data } = useQuery({
-    queryKey: ['about'],
-    queryFn: async (): Promise<AboutContent> => {
-      const res = await fetch('/api/about')
-      if (!res.ok) throw new Error('About content not found')
-      return res.json()
-    },
-    retry: false,
-  })
+  const { data } = useQuery(aboutQuery)
 
   const content = data ?? FALLBACK
 

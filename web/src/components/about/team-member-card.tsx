@@ -11,8 +11,12 @@ interface TeamMemberCardProps {
   }
 }
 
+// The database stores the names of the original drawings; these have a much lighter version.
+const LIGHT_VERSIONS = new Set(['Valentino.svg', 'Veroushka.svg', 'Raksha.svg', 'Amerie.svg'])
+
 export function TeamMemberCard({ member }: TeamMemberCardProps) {
   const { lang } = useLanguage()
+  const image = LIGHT_VERSIONS.has(member.image) ? member.image.replace('.svg', '.webp') : member.image
   const role = (lang === 'en' && member.roleEn) || member.role
   const bio = (lang === 'en' && member.bioEn) || member.bio
   const alt = lang === 'en' ? `Illustration of ${member.name}` : `Illustratie van ${member.name}`
@@ -21,7 +25,7 @@ export function TeamMemberCard({ member }: TeamMemberCardProps) {
     <article className="rounded-2xl border border-cream-line bg-white p-6 md:p-8">
       <div className="flex items-center gap-5 md:gap-7">
         <img
-          src={`/img/${member.image}`}
+          src={`/img/${image}`}
           alt={alt}
           loading="lazy"
           className="h-28 w-28 flex-shrink-0 rounded-xl bg-cream object-contain p-2 sm:h-40 sm:w-40 sm:p-3"

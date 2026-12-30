@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate, useBlocker } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate, useBlocker, useRouter } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Button, buttonClass } from '@/components/common/button'
@@ -15,6 +15,7 @@ import type { CompareProgram } from '@/components/program-compare/types'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { type Language, useLanguage } from '@/lib/i18n/language-context'
 import { pageHead } from '@/lib/page-head'
+import { detailStaleTime } from '@/lib/queries'
 
 export const Route = createFileRoute('/program-compare/')({
   head: () => pageHead('Opleidingen vergelijken', 'Zet tot drie opleidingen in Suriname naast elkaar: duur, collegegeld, toelating en beroepen.'),
@@ -72,6 +73,7 @@ function ProgramComparePage() {
   const { lang, t } = useLanguage()
   usePageTitle(`${t('compare.titlePrefix')} ${t('compare.titleHighlight')}`)
   const navigate = useNavigate({ from: Route.fullPath })
+  const router = useRouter()
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null)
   const loggedSetRef = useRef<string | null>(null)
   const bypassBlockRef = useRef(false)
@@ -123,6 +125,7 @@ function ProgramComparePage() {
   const results = useQueries({
     queries: fetchIds.map((id) => ({
       queryKey: ['program', id],
+      staleTime: detailStaleTime,
       queryFn: async (): Promise<ProgramApi> => {
         const res = await fetch(`/api/programs/${id}`)
         if (!res.ok) throw new Error(`Failed to fetch program ${id}`)
@@ -188,14 +191,16 @@ function ProgramComparePage() {
     updateIds(existingIds.filter((existingId) => existingId !== id))
   }
 
-  function handleLeaveConfirm() {
-    writeStoredIds([])
-    if (leaveTarget) window.location.href = leaveTarget
+  function leave() {
+    if (!leaveTarget) return
+    bypassBlockRef.current = true
+    router.history.push(leaveTarget)
+    setLeaveTarget(null)
   }
 
-  function handleLeaveCancel() {
-    if (leaveTarget) window.location.href = leaveTarget
-    setLeaveTarget(null)
+  function handleLeaveConfirm() {
+    writeStoredIds([])
+    leave()
   }
 
   return (
@@ -265,7 +270,7 @@ function ProgramComparePage() {
       <LeaveConfirmModal
         open={leaveTarget !== null}
         onConfirm={handleLeaveConfirm}
-        onCancel={handleLeaveCancel}
+        onCancel={leave}
         onDismiss={() => setLeaveTarget(null)}
       />
     </PageShell>

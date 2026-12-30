@@ -19,7 +19,7 @@ export function AboutHero({ heading, paragraphs }: AboutHeroProps) {
           <p className="mt-6 text-lg leading-relaxed text-[#d5e2da]">{lead}</p>
         </div>
         <img
-          src="/img/group-photo.svg"
+          src="/img/group-photo.webp"
           alt={lang === 'en' ? 'Studie4SU team group photo' : 'Studie4SU team groepsfoto'}
           width={1196}
           height={904}

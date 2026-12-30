@@ -1,4 +1,5 @@
-﻿import { useCallback } from "react"
+﻿import { useNavigate } from "@tanstack/react-router"
+import { useCallback } from "react"
 
 const STORAGE_KEY = "program_compare"
 const MAX_ITEMS = 3
@@ -16,23 +17,24 @@ function writeIds(ids: string[]) {
 }
 
 export function useProgramCompare() {
+  const navigate = useNavigate()
   const addProgram = useCallback((programId: string) => {
     const ids = readIds()
 
     if (ids.includes(programId)) {
-      window.location.href = `/program-compare?ids=${ids.join(",")}`
+      navigate({ to: "/program-compare", search: { ids: ids.join(",") } })
       return
     }
 
     if (ids.length >= MAX_ITEMS) {
-      window.location.href = `/program-compare?ids=${ids.join(",")}&replace=${encodeURIComponent(programId)}`
+      navigate({ to: "/program-compare", search: { ids: ids.join(","), replace: programId } })
       return
     }
 
     const next = [...ids, programId]
     writeIds(next)
-    window.location.href = `/program-compare?ids=${next.join(",")}`
-  }, [])
+    navigate({ to: "/program-compare", search: { ids: next.join(",") } })
+  }, [navigate])
 
   return { addProgram }
 }

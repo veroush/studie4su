@@ -305,9 +305,10 @@ html::-webkit-scrollbar {
 }
 
 /* Page transition (View Transitions API, enabled via defaultViewTransition in router.tsx) */
+::view-transition-group(root),
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.25s;
+  animation-duration: 0.15s;
   animation-timing-function: ease-in-out;
 }
 
@@ -398,7 +399,7 @@ html::-webkit-scrollbar {
 /* ── Reduced motion: one rule for the whole site ───────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after,
-  ::view-transition-old(root), ::view-transition-new(root) {
+  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;

@@ -95,14 +95,19 @@ function AiQuizPage() {
   const quizAnimator = useLoopingFrameAnimator(8)
   const resultsAnimator = useLoopingFrameAnimator(8)
 
-  useEffect(() => {
-    preloadAnimationFrames()
-  }, [])
-
   // biome-ignore lint/correctness/useExhaustiveDependencies: play() is niet stabiel (nieuwe functie per render); zelfde patroon als de traditionele quiz
   useEffect(() => {
-    if (phase === 'results') resultsAnimator.play(HEADER_ANIMATIONS.celebrating)
-    else quizAnimator.play(HEADER_ANIMATIONS[getQuizAnimationStep(Math.max(0, (current?.turn ?? 1) - 1)).key])
+    if (phase === 'results') {
+      preloadAnimationFrames('celebrating')
+      resultsAnimator.play(HEADER_ANIMATIONS.celebrating)
+    } else {
+      const step = Math.max(0, (current?.turn ?? 1) - 1)
+      const { key } = getQuizAnimationStep(step)
+      quizAnimator.play(HEADER_ANIMATIONS[key])
+      preloadAnimationFrames(key, getQuizAnimationStep(step + 1).key)
+      // De quiz kan nu elk moment klaar zijn.
+      if (current?.canFinish) preloadAnimationFrames('celebrating')
+    }
   }, [phase, current?.turn])
 
   const onError = (err: unknown) => setError(err instanceof ApiError ? err.kind : 'error')

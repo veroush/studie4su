@@ -4,34 +4,34 @@ import { prefersReducedMotion } from '@/lib/reduced-motion'
 // Ported 1:1 from v1 quiz.js — HEADER_ANIMATIONS
 export const HEADER_ANIMATIONS = {
   confused: [
-    '/img/stickman-confused1.svg',
-    '/img/stickman-confused2.svg',
-    '/img/stickman-confused3.svg',
-    '/img/stickman-confused4.svg',
+    '/img/stickman-confused1.webp',
+    '/img/stickman-confused2.webp',
+    '/img/stickman-confused3.webp',
+    '/img/stickman-confused4.webp',
   ],
   exploring: [
-    '/img/stickman-exploring1.svg',
-    '/img/stickman-exploring2.svg',
-    '/img/stickman-exploring3.svg',
-    '/img/stickman-exploring4.svg',
+    '/img/stickman-exploring1.webp',
+    '/img/stickman-exploring2.webp',
+    '/img/stickman-exploring3.webp',
+    '/img/stickman-exploring4.webp',
   ],
   following: [
-    '/img/stickman-following1.svg',
-    '/img/stickman-following2.svg',
-    '/img/stickman-following3.svg',
-    '/img/stickman-following4.svg',
-    '/img/stickman-following5.svg',
-    '/img/stickman-following6.svg',
+    '/img/stickman-following1.webp',
+    '/img/stickman-following2.webp',
+    '/img/stickman-following3.webp',
+    '/img/stickman-following4.webp',
+    '/img/stickman-following5.webp',
+    '/img/stickman-following6.webp',
   ],
   celebrating: [
-    '/img/stickman-celebrating1.svg',
-    '/img/stickman-celebrating2.svg',
-    '/img/stickman-celebrating3.svg',
-    '/img/stickman-celebrating4.svg',
-    '/img/stickman-celebrating5.svg',
-    '/img/stickman-celebrating6.svg',
-    '/img/stickman-celebrating7.svg',
-    '/img/stickman-celebrating8.svg',
+    '/img/stickman-celebrating1.webp',
+    '/img/stickman-celebrating2.webp',
+    '/img/stickman-celebrating3.webp',
+    '/img/stickman-celebrating4.webp',
+    '/img/stickman-celebrating5.webp',
+    '/img/stickman-celebrating6.webp',
+    '/img/stickman-celebrating7.webp',
+    '/img/stickman-celebrating8.webp',
   ],
 } as const
 
@@ -55,14 +55,19 @@ export function getQuizAnimationStep(questionIndex: number) {
   return QUIZ_ANIMATION_STEPS[questionIndex] ?? QUIZ_ANIMATION_STEPS[0]
 }
 
-// Warms the browser image cache so frames don't flicker on first play — ported from v1's preloadAnimationFrames()
-export function preloadAnimationFrames() {
-  Object.values(HEADER_ANIMATIONS)
-    .flat()
-    .forEach((src) => {
+const preloaded = new Set<StickmanKey>()
+
+// Warms the browser image cache so frames don't flicker on first play. Each animation loads once,
+// just before it is needed, so the first question doesn't compete with all the others.
+export function preloadAnimationFrames(...keys: StickmanKey[]) {
+  for (const key of keys) {
+    if (preloaded.has(key)) continue
+    preloaded.add(key)
+    for (const src of HEADER_ANIMATIONS[key]) {
       const image = new Image()
       image.src = src
-    })
+    }
+  }
 }
 
 // React port of v1's LoopingFrameAnimator class.

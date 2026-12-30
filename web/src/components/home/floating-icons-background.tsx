@@ -344,7 +344,17 @@ export function FloatingIconsBackground() {
     }
 
     let lastHover: HTMLElement | null = null
+    let hoverFrame = 0
+    let lastMove: MouseEvent | null = null
+    // Measuring every icon is costly, so do it at most once per frame.
     function handleMouseMove(e: MouseEvent) {
+      lastMove = e
+      if (!hoverFrame) hoverFrame = requestAnimationFrame(updateHover)
+    }
+    function updateHover() {
+      hoverFrame = 0
+      if (!lastMove) return
+      const e = lastMove
       const found = isCovered(e) ? null : hitTest(e.clientX, e.clientY)
       if (found === lastHover) return
 
@@ -372,6 +382,7 @@ export function FloatingIconsBackground() {
     return () => {
       document.removeEventListener('click', handleClick)
       document.removeEventListener('mousemove', handleMouseMove)
+      cancelAnimationFrame(hoverFrame)
     }
   }, [layerIcons])
 

@@ -20,8 +20,16 @@ import trackingRoutes from "./routes/tracking";
 
 const app = new Hono<{ Variables: AuthVariables }>().basePath('/api')
 
-app.use("*", attachSession);
+// Before attachSession: Better Auth looks up the session itself, and these public
+// routes never read c.get("user"). That saves two queries on each request.
 app.on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw));
+app.route("/schools", schoolRoutes);
+app.route("/programs", programRoutes);
+app.route("/about", aboutRoutes);
+app.route("/track", trackingRoutes);
+
+// Everything below can read c.get("user").
+app.use("*", attachSession);
 
 app.route("/quiz", quizRoutes);
 app.use("/ai/quiz/*", requireAuth);
@@ -41,11 +49,7 @@ app.use("/openhouses/:id/register", requireAuth);
 app.route("/openhouses", openHouseRoutes);
 app.route("/admin/openhouses", openHouseAdminRoutes);
 
-app.route("/schools", schoolRoutes);
-app.route("/programs", programRoutes);
 app.route("/favorites", favoritesRoutes);
-app.route("/about", aboutRoutes);
-app.route("/track", trackingRoutes);
 
 app.use("/*", serveStatic({ root: "./public" }));
 

@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouteContext } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLanguage } from '@/lib/i18n/language-context'
@@ -15,8 +15,8 @@ import { QuizHeader } from '@/components/quiz/quiz-header'
 import { QuizNavRow } from '@/components/quiz/quiz-nav-row'
 import { RetakeButton } from '@/components/quiz/retake-button'
 import { usePageTitle } from '@/hooks/use-page-title'
-import { authClient } from '@/lib/auth-client'
 import { pageHead } from '@/lib/page-head'
+import { quizQuestionsQuery } from '@/lib/queries'
 import {
   HEADER_ANIMATIONS,
   getQuizAnimationStep,
@@ -27,27 +27,14 @@ import { useEffect } from 'react'
 
 export const Route = createFileRoute('/quiz/traditional')({
   head: () => pageHead('Studiekeuzequiz'),
+  loader: ({ context: { queryClient } }) => {
+    if (typeof window !== 'undefined') void queryClient.prefetchQuery(quizQuestionsQuery)
+  },
   component: QuizPage,
 })
 
 // Results wait here while the visitor logs in, so nobody has to do the quiz twice.
 const PENDING_RESULTS_KEY = 'studie4su-quiz-results'
-
-interface QuizOption {
-  id: string
-  text: string
-  textEn: string | null
-}
-
-interface QuizQuestionApi {
-  id: string
-  text: string
-  textEn: string | null
-  type: string
-  orderIndex: number
-  questionKey: string
-  options: QuizOption[]
-}
 
 interface RecommendResponse {
   success: boolean
@@ -59,20 +46,13 @@ interface RecommendResponse {
 function QuizPage() {
   const { lang, t } = useLanguage()
   usePageTitle(t('quiz.title'))
-  const { data: session } = authClient.useSession()
+  const { session } = useRouteContext({ from: '__root__' })
 
   const {
     data: questions,
     isLoading,
     isError,
-  } = useQuery({
-    queryKey: ['quiz-questions'],
-    queryFn: async (): Promise<QuizQuestionApi[]> => {
-      const res = await fetch('/api/quiz/questions')
-      if (!res.ok) throw new Error('Failed to fetch quiz questions')
-      return res.json()
-    },
-  })
+  } = useQuery(quizQuestionsQuery)
 
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({})
@@ -84,7 +64,6 @@ function QuizPage() {
   const resultsAnimator = useLoopingFrameAnimator(8)
 
   useEffect(() => {
-    preloadAnimationFrames()
     try {
       const saved = JSON.parse(sessionStorage.getItem(PENDING_RESULTS_KEY) ?? 'null')
       if (Array.isArray(saved)) {
@@ -104,10 +83,14 @@ function QuizPage() {
     if (showResults) return
     const animStep = getQuizAnimationStep(step)
     quizAnimator.play(HEADER_ANIMATIONS[animStep.key])
-  }, [step, showResults])
+    preloadAnimationFrames(animStep.key, getQuizAnimationStep(step + 1).key)
+    if (questions && step >= questions.length - 2) preloadAnimationFrames('celebrating')
+  }, [step, showResults, questions])
 
   useEffect(() => {
-    if (showResults) resultsAnimator.play(HEADER_ANIMATIONS.celebrating)
+    if (!showResults) return
+    preloadAnimationFrames('celebrating')
+    resultsAnimator.play(HEADER_ANIMATIONS.celebrating)
   }, [showResults])
 
   const recommendMutation = useMutation({

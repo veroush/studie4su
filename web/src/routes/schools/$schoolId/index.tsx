@@ -14,6 +14,7 @@ import { usePageTitle } from "@/hooks/use-page-title"
 import { formatEventDay, isUpcoming } from "@/lib/event-date"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { pageHead } from "@/lib/page-head"
+import { detailStaleTime } from "@/lib/queries"
 
 export const Route = createFileRoute("/schools/$schoolId/")({
   head: () => pageHead("School"),
@@ -75,6 +76,7 @@ function SchoolDetailPage() {
     isError: schoolError,
   } = useQuery({
     queryKey: ["school", schoolId],
+    staleTime: detailStaleTime,
     queryFn: async (): Promise<SchoolDetail> => {
       const res = await fetch(`/api/schools/${schoolId}`)
       if (!res.ok) throw new Error("Failed to fetch school")

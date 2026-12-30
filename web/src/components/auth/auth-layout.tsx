@@ -20,7 +20,7 @@ export function AuthLayout({ title, subtitle, quote, children }: AuthLayoutProps
         {quote && (
           <figure className="my-auto hidden max-w-[32rem] py-12 lg:block">
             <img
-              src="/img/stickman-following2.svg"
+              src="/img/stickman-following2.webp"
               alt=""
               className="h-44 w-44 rounded-2xl bg-cream object-contain p-4"
             />

@@ -15,74 +15,34 @@ import { QuizBanner } from '@/components/home/quiz-banner'
 import { Splash } from '@/components/home/splash'
 import { isUpcoming } from '@/lib/event-date'
 
-import { createIsomorphicFn } from '@tanstack/react-start'
 import { FloatingIconsBackground } from '@/components/home/floating-icons-background'
 import { useLanguage } from '@/lib/i18n/language-context'
+import { openHousesQuery, schoolsQuery, type SchoolListItem } from '@/lib/queries'
 
-const fetchSchools = createIsomorphicFn()
-  .server(async () => {
-    const { getSchoolsList } = await import('@/server/routes/schools')
-    return getSchoolsList()
-  })
-  .client(async () => {
-    const res = await fetch('/api/schools')
-    if (!res.ok) throw new Error('Failed to fetch schools')
-    return res.json()
-  })
-
-const fetchOpenHouses = createIsomorphicFn()
-  .server(async () => {
-    const { getOpenHousesList } = await import('@/server/routes/open-houses')
-    return getOpenHousesList()
-  })
-  .client(async () => {
-    const res = await fetch('/api/openhouses')
-    if (!res.ok) throw new Error('Failed to fetch open houses')
-    return res.json()
-  })
-
-export const Route = createFileRoute('/')({ component: Home })
+export const Route = createFileRoute('/')({
+  // Runs when a link to this page is hovered: starts loading, doesn't hold up the page.
+  loader: ({ context: { queryClient } }) => {
+    if (typeof window === 'undefined') return
+    void queryClient.prefetchQuery(schoolsQuery)
+    void queryClient.prefetchQuery(openHousesQuery)
+  },
+  component: Home,
+})
 
 // Same 3 pinned schools as v1's homepage.
 const FEATURED_SCHOOL_IDS = ['school_adekus', 'school_ptc', 'school_fhr']
-interface School {
-  id: string
-  name: string
-  shortName: string | null
-  type: string
-  location: string | null
-  imageUrl: string | null
-  description: string | null
-  descriptionEn: string | null
-  _count: { programs: number }
-}
-
-interface OpenHouse {
-  id: string
-  title: string
-  date: string
-  location: string | null
-  isOnline: boolean
-  school: string
-}
 
 function Home() {
   const { lang, t } = useLanguage()
-  const { data: schools, isLoading: schoolsLoading, isError: schoolsError } = useQuery({
-    queryKey: ['schools'],
-    queryFn: () => fetchSchools() as Promise<School[]>,
-  })
+  const { data: schools, isLoading: schoolsLoading, isError: schoolsError } = useQuery(schoolsQuery)
 
-  const { data: openHouses, isLoading: eventsLoading, isError: eventsError } = useQuery({
-    queryKey: ['openhouses'],
-    queryFn: () => fetchOpenHouses() as Promise<OpenHouse[]>,
-  })
+  const { data: openHouses, isLoading: eventsLoading, isError: eventsError } = useQuery(openHousesQuery)
 
   const totalPrograms = schools?.reduce((sum, s) => sum + s._count.programs, 0) ?? 0
 
   const featuredSchools = FEATURED_SCHOOL_IDS
     .map((id) => schools?.find((s) => s.id === id))
-    .filter((s): s is School => Boolean(s))
+    .filter((s): s is SchoolListItem => Boolean(s))
 
   const upcomingEvents = (openHouses ?? [])
     .filter((oh) => isUpcoming(oh.date))

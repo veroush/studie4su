@@ -11,6 +11,7 @@ import { ProgramHero } from '@/components/programs/program-hero'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useLanguage } from '@/lib/i18n/language-context'
 import { pageHead } from '@/lib/page-head'
+import { detailStaleTime } from '@/lib/queries'
 
 export const Route = createFileRoute('/programs/$programId/')({
   head: () => pageHead('Opleiding'),
@@ -55,6 +56,7 @@ function ProgramDetail() {
 
   const { data: program, isLoading, isError } = useQuery({
     queryKey: ['program', programId],
+    staleTime: detailStaleTime,
     queryFn: async (): Promise<ProgramApi> => {
       const res = await fetch(`/api/programs/${programId}`)
       if (!res.ok) throw new Error('Failed to fetch program')

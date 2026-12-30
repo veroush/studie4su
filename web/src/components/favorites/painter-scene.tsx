@@ -13,10 +13,10 @@ export function PainterScene() {
   }, [revealed])
 
   const paintings = [
-    { src: '/img/painting-1.svg', style: { top: -70, left: -14, width: 150, height: 150 } },
-    { src: '/img/painting-2.svg', style: { top: 6, left: -14, width: 150, height: 150 } },
-    { src: '/img/painting-3.svg', style: { top: 10, left: -4, width: 120, height: 120 } },
-    { src: '/img/painting-4.svg', style: { top: 52, left: -2, width: 130, height: 130 } },
+    { src: '/img/painting-1.webp', style: { top: -70, left: -14, width: 150, height: 150 } },
+    { src: '/img/painting-2.webp', style: { top: 6, left: -14, width: 150, height: 150 } },
+    { src: '/img/painting-3.webp', style: { top: 10, left: -4, width: 120, height: 120 } },
+    { src: '/img/painting-4.webp', style: { top: 52, left: -2, width: 130, height: 130 } },
   ]
 
   return (
@@ -28,11 +28,11 @@ export function PainterScene() {
             src={p.src}
             alt=""
             style={{ ...p.style, position: 'absolute' }}
-            className={`transition-opacity duration-700 ${i < revealed ? 'opacity-100' : 'opacity-0'}`}
+            className={`object-contain transition-opacity duration-700 ${i < revealed ? 'opacity-100' : 'opacity-0'}`}
           />
         ))}
       </div>
-      <img src="/img/painter-1.svg" alt="" className="absolute bottom-0 left-0 w-[115px]" />
+      <img src="/img/painter-1.webp" alt="" className="absolute bottom-0 left-0 w-[115px]" />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate, useRouteContext, useRouterState } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Calendar, List } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -14,13 +14,16 @@ import { CalendarView } from '@/components/open-houses/calendar-view'
 import type { OpenHouseEvent } from '@/components/open-houses/types'
 import { useFavoriteIds } from '@/hooks/use-favorite-ids'
 import { usePageTitle } from '@/hooks/use-page-title'
-import { authClient } from '@/lib/auth-client'
 import { isUpcoming } from '@/lib/event-date'
 import { useLanguage } from '@/lib/i18n/language-context'
 import { pageHead } from '@/lib/page-head'
+import { openHousesQuery } from '@/lib/queries'
 
 export const Route = createFileRoute('/open-houses/')({
   head: () => pageHead('Open dagen', 'Alle open dagen van scholen in Suriname. Bekijk de data en meld je aan.'),
+  loader: ({ context: { queryClient } }) => {
+    if (typeof window !== 'undefined') void queryClient.prefetchQuery(openHousesQuery)
+  },
   component: OpenHousesPage,
 })
 
@@ -42,7 +45,7 @@ function addToGoogleCalendar(event: OpenHouseEvent, titlePrefix: string, details
 }
 
 function OpenHousesPage() {
-  const { data: session } = authClient.useSession()
+  const { session } = useRouteContext({ from: '__root__' })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { t } = useLanguage()
@@ -53,14 +56,7 @@ function OpenHousesPage() {
     data: events,
     isLoading,
     isError,
-  } = useQuery({
-    queryKey: ['openhouses'],
-    queryFn: async (): Promise<OpenHouseEvent[]> => {
-      const res = await fetch('/api/openhouses')
-      if (!res.ok) throw new Error('Failed to fetch open houses')
-      return res.json()
-    },
-  })
+  } = useQuery(openHousesQuery)
 
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'saved'>('upcoming')
   const [view, setView] = useState<'list' | 'calendar'>('list')
@@ -143,7 +139,7 @@ function OpenHousesPage() {
         title={t('openHouses.pageTitle')}
         highlight={t('openHouses.pageTitleHighlight')}
         subtitle={t('openHouses.pageSubtitle')}
-        illustration={<img src="/img/stickman-exploring1.svg" alt="" className="h-32 w-32 object-contain" />}
+        illustration={<img src="/img/stickman-exploring1.webp" alt="" className="h-32 w-32 object-contain" />}
         overlap
       >
         {!session?.user && (

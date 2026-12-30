@@ -8,6 +8,8 @@ const FINISH_MS = 250;
 const FADE_MS = 250;
 // Never keep visitors waiting: the page has its own loading states.
 const MAX_WAIT_MS = 3500;
+// Coming back to the homepage from another page never replays it.
+let played = false;
 
 // Runs while the HTML loads, so returning visitors never see a flash of it.
 const HIDE_IF_SHOWN = `try{if(sessionStorage.getItem("${SHOWN_KEY}"))document.getElementById("splash").style.display="none"}catch(e){}`;
@@ -26,7 +28,8 @@ export function Splash({ ready }: { ready: boolean }) {
 	useLayoutEffect(() => {
 		// In dev it plays on every reload, so it stays easy to work on.
 		const seen =
-			!import.meta.env.DEV && sessionStorage.getItem(SHOWN_KEY) !== null;
+			played ||
+			(!import.meta.env.DEV && sessionStorage.getItem(SHOWN_KEY) !== null);
 		if (seen || prefersReducedMotion()) setMounted(false);
 	}, []);
 
@@ -57,6 +60,7 @@ export function Splash({ ready }: { ready: boolean }) {
 				frame = requestAnimationFrame(tick);
 				return;
 			}
+			played = true;
 			sessionStorage.setItem(SHOWN_KEY, "1");
 			setFading(true);
 			timer = setTimeout(() => setMounted(false), FADE_MS);

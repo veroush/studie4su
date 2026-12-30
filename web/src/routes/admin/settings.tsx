@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { refreshPublicData } from '@/lib/queries'
 import '@/styles/admin-settings.css'
 
 export const Route = createFileRoute('/admin/settings')({
@@ -114,6 +116,7 @@ const DEFAULT_SETTINGS: Settings = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function RouteComponent() {
+  const queryClient = useQueryClient()
   const [settings, setSettings] = useState<Settings | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
@@ -256,6 +259,7 @@ function RouteComponent() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Save failed')
+      refreshPublicData(queryClient, 'about')
       setIsDirty(false)
       showToast('Settings saved successfully.', 'success')
     } catch (err) {

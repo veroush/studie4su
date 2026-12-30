@@ -21,6 +21,10 @@ export function ScrollProgress() {
       const scrollHeight = document.documentElement.scrollHeight - window.innerHeight
       const pct = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0
       targetRef.current = Math.min(100, Math.max(0, pct))
+      // Only animate while the line still has to catch up.
+      if (frameRef.current === undefined && currentRef.current !== targetRef.current) {
+        frameRef.current = requestAnimationFrame(tick)
+      }
     }
 
     function tick() {
@@ -33,12 +37,10 @@ export function ScrollProgress() {
         currentRef.current += diff * 0.15
       }
       setDisplayProgress(currentRef.current)
-      frameRef.current = requestAnimationFrame(tick)
+      frameRef.current = currentRef.current === targetRef.current ? undefined : requestAnimationFrame(tick)
     }
 
     measureTarget()
-    currentRef.current = targetRef.current
-    frameRef.current = requestAnimationFrame(tick)
 
     window.addEventListener('scroll', measureTarget, { passive: true })
     window.addEventListener('resize', measureTarget)

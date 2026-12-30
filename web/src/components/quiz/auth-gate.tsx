@@ -1,9 +1,7 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouteContext } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { buttonClass } from '@/components/common/button'
-import { LoadingState } from '@/components/common/loading-state'
 import { HEADER_ANIMATIONS, useLoopingFrameAnimator } from '@/hooks/use-header-stickman'
-import { authClient } from '@/lib/auth-client'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 interface AuthGateProps {
@@ -15,14 +13,13 @@ interface AuthGateProps {
 // log in and resume this exact step afterwards instead of the result.
 export function AuthGate({ children, resumeTo }: AuthGateProps) {
   const { t } = useLanguage()
-  const { data: session, isPending } = authClient.useSession()
+  const { session } = useRouteContext({ from: '__root__' })
   const { src, play } = useLoopingFrameAnimator(8)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: play() is a new function on every render
   useEffect(() => play(HEADER_ANIMATIONS.celebrating), [])
 
   if (session?.user) return <>{children}</>
-  if (isPending) return <LoadingState variant="light" />
 
   return (
     <div className="px-5 py-12 md:py-20">

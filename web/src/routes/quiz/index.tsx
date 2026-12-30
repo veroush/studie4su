@@ -26,7 +26,7 @@ function QuizChooserPage() {
         title={t('quizChooser.title')}
         highlight={t('quizChooser.titleHighlight')}
         subtitle={t('quizChooser.subtitle')}
-        illustration={<img src="/img/stickman-confused1.svg" alt="" className="h-32 w-32 object-contain" />}
+        illustration={<img src="/img/stickman-confused1.webp" alt="" className="h-32 w-32 object-contain" />}
         overlap
       />
       <div className="container-page relative -mt-12 grid gap-6 pb-20 md:grid-cols-2 md:pb-28 lg:gap-8">

@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 const CHASER_FRAMES = [
-  '/img/chasing-1.svg', '/img/chasing-2.svg', '/img/chasing-3.svg',
-  '/img/chasing-4.svg', '/img/chasing-5.svg', '/img/chasing-6.svg',
+  '/img/chasing-1.webp', '/img/chasing-2.webp', '/img/chasing-3.webp',
+  '/img/chasing-4.webp', '/img/chasing-5.webp', '/img/chasing-6.webp',
 ]
 const RUNNER_FRAMES = [
-  '/img/running-1.svg', '/img/running-2.svg', '/img/running-3.svg',
-  '/img/running-4.svg', '/img/running-5.svg', '/img/running-6.svg',
+  '/img/running-1.webp', '/img/running-2.webp', '/img/running-3.webp',
+  '/img/running-4.webp', '/img/running-5.webp', '/img/running-6.webp',
 ]
 const STICKMAN_CONFUSED_FRAMES = [
-  '/img/stickman-confused1.svg', '/img/stickman-confused2.svg',
-  '/img/stickman-confused3.svg', '/img/stickman-confused4.svg',
+  '/img/stickman-confused1.webp', '/img/stickman-confused2.webp',
+  '/img/stickman-confused3.webp', '/img/stickman-confused4.webp',
 ]
 
 // Ported from v1 public/js/state-loader.js — that file starts both

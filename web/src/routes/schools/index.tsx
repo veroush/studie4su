@@ -11,37 +11,22 @@ import { NO_FILTERS, SchoolToolbar } from "@/components/schools/school-toolbar"
 import { usePageTitle } from "@/hooks/use-page-title"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { pageHead } from "@/lib/page-head"
+import { schoolsQuery } from "@/lib/queries"
 import { schoolPlaces, schoolTypeLabel } from "@/lib/school"
 
 export const Route = createFileRoute("/schools/")({
   head: () =>
     pageHead("Alle scholen", "Alle universiteiten en hbo-scholen in Suriname, met hun opleidingen, contactgegevens en open dagen."),
+  loader: ({ context: { queryClient } }) => {
+    if (typeof window !== "undefined") void queryClient.prefetchQuery(schoolsQuery)
+  },
   component: SchoolsPage,
 })
-
-interface School {
-  id: string
-  name: string
-  shortName: string | null
-  type: string
-  location: string | null
-  imageUrl: string | null
-  description: string | null
-  descriptionEn: string | null
-  _count: { programs: number }
-}
 
 function SchoolsPage() {
   const { t, lang } = useLanguage()
   usePageTitle(`${t("schools.pageTitle")} ${t("schools.pageTitleHighlight")}`)
-  const { data: schools, isLoading, isError } = useQuery({
-    queryKey: ["schools"],
-    queryFn: async (): Promise<School[]> => {
-      const res = await fetch("/api/schools")
-      if (!res.ok) throw new Error("Failed to fetch schools")
-      return res.json()
-    },
-  })
+  const { data: schools, isLoading, isError } = useQuery(schoolsQuery)
 
   const [filters, setFilters] = useState(NO_FILTERS)
 
