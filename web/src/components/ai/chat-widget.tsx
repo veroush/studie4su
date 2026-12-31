@@ -3,6 +3,23 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { Studi } from '@/components/common/studi'
 import { useLanguage } from '@/lib/i18n/language-context'
+import { StudiBubble } from './studi-bubble'
+import { GROW_MS, StudiFigure } from './studi-figure'
+import { createMovePicker, type Move } from './studi-moves'
+import {
+  BTN,
+  chooseSide,
+  clampPos,
+  DEFAULT_SIZE,
+  defaultPos,
+  fitsBeside,
+  MIN_H,
+  MIN_W,
+  placeOpen,
+  type Pos,
+  type Side,
+  type Size,
+} from './studi-placement'
 
 type Lang = 'nl' | 'en'
 // content = het origineel (in taal `lang`), tr = vertalingen die al opgehaald zijn
@@ -14,19 +31,14 @@ type Msg = {
   tr?: Partial<Record<Lang, string>>
   sources?: string[] // websites die Studi voor dit antwoord heeft gelezen
 }
-type Pos = { x: number; y: number }
-type Side = 'above' | 'below'
-type Size = { w: number; h: number }
 
-const BTN = 72 // knopgrootte (px)
-const GAP = 12 // ruimte tussen knop en venster
-const MARGIN = 8 // minimale afstand tot de rand van het scherm
-const MIN_H = 240 // kleinste hoogte waarmee het venster nog prettig te gebruiken is
-const DEFAULT_SIZE: Size = { w: 352, h: 512 }
-const MIN_W = 280 // smalste venster bij zelf vergroten/verkleinen
 const TYPE_MS = 40 // tijd tussen twee woorden bij het uittypen van een antwoord
 const FLIP_MS = 320 // duur van het omklappen
-const SLACK = 24 // extra ruimte die de andere kant moet hebben, tegen heen-en-weer klappen
+const OPEN_Z = 150 // een open chat ligt boven de navigatiebalk (100), onder pop-ups (600)
+const MOVE_MS = 1200 // zo lang duurt een stickman-animatie minstens, ook bij een snel antwoord
+const WAVE_MS = 1800 // zwaaien na het openen, juichen of schouders ophalen na een antwoord
+const INTRO_MS = 1500 // na zoveel tijd stelt Studi zich voor
+const INTRO_KEY = 'studie4su-studi-intro' // voorgesteld? dan dit bezoek niet nog een keer
 const OLD_POS_KEY = 'studie4su-chat-pos' // oude versies sloegen de plek op; die ruimen we op
 
 const copy = {
@@ -58,7 +70,12 @@ const copy = {
     translateError: 'Vertalen lukte niet. Wissel nog eens van taal om het opnieuw te proberen.',
     disclaimer: 'AI kan fouten maken. Check belangrijke info bij de school. Deel geen persoonlijke gegevens.',
     resizeHint: 'Sleep om de grootte aan te passen',
-    buttonHint: 'Sleep om te verplaatsen · dubbelklik om terug te zetten',
+    openChat: 'Open de chat met Studi',
+    closeChat: 'Sluit de chat met Studi',
+    bubbleTitle: 'Hoi, ik ben Studi, je persoonlijke studiemaatje!',
+    bubbleText: 'Vraag me alles over deze website: opleidingen, scholen, open dagen. Ik weet het allemaal!',
+    bubbleAsk: 'Stel een vraag',
+    bubbleClose: 'Sluiten',
     source: 'Bron',
     hintMove: 'Sleep om te verplaatsen',
     hintReset: 'Dubbelklik om terug te zetten',
@@ -93,7 +110,12 @@ const copy = {
     translateError: "Couldn't translate. Switch language again to retry.",
     disclaimer: 'AI can make mistakes. Check important info with the school. Do not share personal details.',
     resizeHint: 'Drag to resize',
-    buttonHint: 'Drag to move · double-click to reset',
+    openChat: 'Open the chat with Studi',
+    closeChat: 'Close the chat with Studi',
+    bubbleTitle: "Hi, I'm Studi, your personal study buddy!",
+    bubbleText: 'Ask me anything about this website: programs, schools, open days. I know it all!',
+    bubbleAsk: 'Ask a question',
+    bubbleClose: 'Close',
     source: 'Source',
     hintMove: 'Drag to move',
     hintReset: 'Double-click to reset',
@@ -110,50 +132,6 @@ function vp() {
   return {
     w: Math.floor(Math.min(window.innerWidth, v.width)),
     h: Math.floor(Math.min(window.innerHeight, v.height)),
-  }
-}
-
-function defaultPos(): Pos {
-  const { w, h } = vp()
-  return { x: w - BTN - 16, y: h - BTN - 16 }
-}
-
-// Hoeveel ruimte is er boven of onder de knop voor het venster?
-function sideSpace(p: Pos, side: Side) {
-  const v = vp()
-  return side === 'above' ? p.y - GAP - MARGIN : v.h - (p.y + BTN) - GAP - MARGIN
-}
-
-// Het venster blijft aan dezelfde kant zolang daar genoeg ruimte is (het wordt dan alleen lager).
-// Pas als de ruimte te klein wordt én de andere kant meer ruimte heeft, klapt het om.
-// Dat gebeurt dus alleen vlak bij de boven- of onderrand, nooit "zomaar in het midden".
-function chooseSide(p: Pos, prev: Side): Side {
-  const above = sideSpace(p, 'above')
-  const below = sideSpace(p, 'below')
-  const min = Math.min(MIN_H, Math.max(above, below))
-  if (prev === 'above') return above >= min || above + SLACK >= below ? 'above' : 'below'
-  return below >= min || below + SLACK >= above ? 'below' : 'above'
-}
-
-// Plek en grootte van het venster. Horizontaal schuift het mee langs de rand van het scherm
-// (de knop kan dus tegen elke rand liggen), verticaal past de hoogte zich aan de ruimte aan.
-function panelGeom(p: Pos, side: Side, size: Size) {
-  const v = vp()
-  const w = Math.max(0, Math.min(size.w, v.w - MARGIN * 2))
-  const floor = Math.min(160, Math.max(0, v.h - MARGIN * 2)) // header + tekstvak moeten altijd passen
-  const h = Math.max(Math.min(size.h, sideSpace(p, side)), floor)
-  const left = Math.max(MARGIN, Math.min(p.x + BTN - w, v.w - w - MARGIN))
-  const top =
-    side === 'above' ? Math.max(MARGIN, p.y - GAP - h) : Math.min(p.y + BTN + GAP, v.h - MARGIN - h)
-  return { w, h, left, top }
-}
-
-// De knop mag overal op het scherm staan.
-function clampCircle(p: Pos): Pos {
-  const v = vp()
-  return {
-    x: Math.max(MARGIN, Math.min(p.x, Math.max(MARGIN, v.w - BTN - MARGIN))),
-    y: Math.max(MARGIN, Math.min(p.y, Math.max(MARGIN, v.h - BTN - MARGIN))),
   }
 }
 
@@ -270,12 +248,12 @@ export function ChatWidget() {
   const [loading, setLoading] = useState(false)
   const [siteQuestion, setSiteQuestion] = useState(false) // vraagt de bezoeker om een website te lezen?
   const [pos, setPos] = useState<Pos | null>(null)
-  const [side, setSide] = useState<Side>('above')
+  const [side, setSide] = useState<Side>('left')
   const [dragging, setDragging] = useState(false)
   const [size, setSize] = useState<Size>(DEFAULT_SIZE)
   const [resizing, setResizing] = useState<{ right: boolean } | null>(null)
-  const resize = useRef<{ sx: number; sy: number; w: number; h: number; dirX: number; dirY: number } | null>(null)
-  const [mix, setMix] = useState(0) // 0 = venster boven de knop, 1 = eronder
+  const resize = useRef<{ sx: number; sy: number; w: number; h: number; dirX: number } | null>(null)
+  const [mix, setMix] = useState(0) // 0 = venster links van Studi, 1 = rechts
   const mixRef = useRef(0)
   const [visible, setVisible] = useState(false)
   const [rendered, setRendered] = useState(false) // venster staat in de pagina (ook tijdens fade-out)
@@ -292,7 +270,30 @@ export function ChatWidget() {
   const lastTop = useRef(0)
   const [scroll, setScroll] = useState({ overflow: false, pct: 0 })
 
-  const sideRef = useRef<Side>('above')
+  const sideRef = useRef<Side>('left')
+  const sizeRef = useRef(size)
+  sizeRef.current = size
+
+  // ── Stickman ────────────────────────────────────────────
+  const [move, setMove] = useState<Move>('idle')
+  const [pickMove] = useState(() => createMovePicker())
+  const moveTimer = useRef(0)
+  const moveStart = useRef(0)
+  // Eerst `first` (na `wait` ms), daarna weer rustig staan.
+  const perform = useCallback((first: Move, wait = 0) => {
+    window.clearTimeout(moveTimer.current)
+    const start = () => {
+      setMove(first)
+      moveTimer.current = window.setTimeout(() => setMove('idle'), WAVE_MS)
+    }
+    if (wait > 0) moveTimer.current = window.setTimeout(start, wait)
+    else start()
+  }, [])
+  useEffect(() => () => window.clearTimeout(moveTimer.current), [])
+
+  // ── Tekstballon ─────────────────────────────────────────
+  const [intro, setIntro] = useState(false)
+  const [hover, setHover] = useState(false)
 
   // ── Slepen ──────────────────────────────────────────────
   const drag = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null)
@@ -303,9 +304,10 @@ export function ChatWidget() {
   posRef.current = pos
 
   // Zet de knop ergens neer en kies (met "plakkerige" regel) aan welke kant het venster hoort.
-  const place = useCallback((p: Pos) => {
+  const place = useCallback((raw: Pos) => {
+    const p = clampPos(raw, vp(), openRef.current)
     setPos(p)
-    const next = chooseSide(p, sideRef.current)
+    const next = chooseSide(p, sideRef.current, sizeRef.current, vp())
     if (next !== sideRef.current) {
       sideRef.current = next
       setSide(next)
@@ -315,9 +317,9 @@ export function ChatWidget() {
   // Omklappen: per beeldje schuift `mix` naar de nieuwe kant. De plek van het venster wordt
   // steeds uit de actuele plek van de knop berekend, dus slepen en omklappen lopen samen.
   // Halverwege terugslepen keert de beweging gewoon om, zonder sprong.
-  const showPanel = open || rendered
+  const showPanel = rendered
   useEffect(() => {
-    const target = side === 'below' ? 1 : 0
+    const target = side === 'right' ? 1 : 0
     if (!showPanel || reduceMotion) {
       mixRef.current = target
       setMix(target)
@@ -339,8 +341,9 @@ export function ChatWidget() {
 
   // Terug naar de standaardplek (rechtsonder), met een zachte beweging.
   function resetPosition() {
-    place(clampCircle(defaultPos()))
+    sizeRef.current = DEFAULT_SIZE
     setSize(DEFAULT_SIZE)
+    place(defaultPos(vp()))
   }
   const resetRef = useRef(resetPosition)
   resetRef.current = resetPosition
@@ -353,9 +356,9 @@ export function ChatWidget() {
     } catch {
       /* niets op te ruimen */
     }
-    place(clampCircle(defaultPos()))
+    place(defaultPos(vp()))
     const onResize = () => {
-      if (posRef.current) place(clampCircle(posRef.current))
+      if (posRef.current) place(posRef.current)
     }
     // Terug via de "vorige"-knop van de browser (pagina komt uit het geheugen terug).
     const onShow = (e: PageTransitionEvent) => {
@@ -384,24 +387,64 @@ export function ChatWidget() {
     })
   }, [router])
 
-  // Zacht verschijnen als het venster opent en zacht verdwijnen als het sluit.
-  // Bij sluiten blijft het venster nog even in beeld (fade-out) en wordt daarna pas weggehaald.
+  // Openen: eerst groeit het lijf uit Studi's hoofd, daarna verschijnt het venster.
+  // Sluiten: het venster verdwijnt zacht en wordt daarna pas weggehaald.
   useEffect(() => {
     if (open) {
-      setRendered(true)
-      const id = window.setTimeout(() => setVisible(true), 16)
+      if (posRef.current) place(posRef.current) // rechtop staan kost ruimte
+      const id = window.setTimeout(() => setRendered(true), reduceMotion ? 0 : GROW_MS)
       return () => window.clearTimeout(id)
     }
     setVisible(false)
     const id = window.setTimeout(() => setRendered(false), reduceMotion ? 0 : 220)
     return () => window.clearTimeout(id)
-  }, [open, reduceMotion])
+  }, [open, reduceMotion, place])
+  useEffect(() => {
+    if (!open || !rendered) return
+    const id = window.setTimeout(() => setVisible(true), 16)
+    return () => window.clearTimeout(id)
+  }, [open, rendered])
+
+  // Studi stelt zich één keer per bezoek voor, zodra het openingsscherm weg is.
+  const endIntro = useCallback(() => {
+    setIntro(false)
+    try {
+      window.sessionStorage.setItem(INTRO_KEY, '1')
+    } catch {
+      /* dan komt hij na herladen nog eens */
+    }
+  }, [])
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(INTRO_KEY)) return
+    } catch {
+      /* niet leesbaar: gewoon voorstellen */
+    }
+    const id = window.setInterval(() => {
+      if (openRef.current) {
+        window.clearInterval(id)
+        return
+      }
+      if (document.getElementById('splash') || NO_READ.test(window.location.pathname)) return
+      window.clearInterval(id)
+      setIntro(true)
+    }, INTRO_MS)
+    return () => window.clearInterval(id)
+  }, [])
+
+  function openChat() {
+    endIntro()
+    setHover(false)
+    if (!loading) perform('wave')
+    setOpen(true)
+  }
 
   const startDrag = useCallback(
     (e: React.PointerEvent) => {
       if (!pos || (e.pointerType === 'mouse' && e.button !== 0)) return
-      e.currentTarget.setPointerCapture?.(e.pointerId)
       suppressClick.current = false
+      if (openRef.current && !fitsBeside(vp())) return // op een telefoon staat hij vast op het venster
+      e.currentTarget.setPointerCapture?.(e.pointerId)
       drag.current = { sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false }
     },
     [pos],
@@ -415,8 +458,7 @@ export function ChatWidget() {
       if (!d.moved && Math.hypot(dx, dy) < 5) return // klein trillen = nog steeds een klik
       if (!d.moved) setDragging(true)
       d.moved = true
-      const raw = { x: d.ox + dx, y: d.oy + dy }
-      place(clampCircle(raw))
+      place({ x: d.ox + dx, y: d.oy + dy })
     },
     [place],
   )
@@ -429,22 +471,21 @@ export function ChatWidget() {
   }, [])
 
   // ── Grootte aanpassen ───────────────────────────────────
-  // De greep zit in de hoek die het verst van de knop af ligt.
+  // De greep zit in de bovenhoek die het verst van Studi af ligt.
   function startResize(e: React.PointerEvent, right: boolean) {
     if (!pos || (e.pointerType === 'mouse' && e.button !== 0)) return
     e.preventDefault()
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    const g = panelGeom(pos, side, size)
-    resize.current = { sx: e.clientX, sy: e.clientY, w: g.w, h: g.h, dirX: right ? 1 : -1, dirY: side === 'above' ? -1 : 1 }
+    const g = placeOpen(pos, side, size, vp()).panel
+    resize.current = { sx: e.clientX, sy: e.clientY, w: g.w, h: g.h, dirX: right ? 1 : -1 }
     setResizing({ right })
   }
   function onResizeMove(e: React.PointerEvent) {
     const r = resize.current
     if (!r || !pos) return
-    const maxW = vp().w - MARGIN * 2
-    const maxH = sideSpace(pos, side)
+    const { maxW, maxH } = placeOpen(pos, side, size, vp())
     const w = r.w + (e.clientX - r.sx) * r.dirX
-    const h = r.h + (e.clientY - r.sy) * r.dirY
+    const h = r.h + r.sy - e.clientY
     setSize({
       w: Math.max(Math.min(MIN_W, maxW), Math.min(w, maxW)),
       h: Math.max(Math.min(MIN_H, maxH), Math.min(h, maxH)),
@@ -460,12 +501,13 @@ export function ChatWidget() {
       suppressClick.current = false
       return
     }
-    setOpen((o) => !o)
+    if (open) setOpen(false)
+    else openChat()
   }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: 'smooth' })
-  }, [messages, loading, open])
+  }, [messages, loading, rendered])
 
   // Taal gewisseld: stop met uittypen.
   useEffect(() => {
@@ -559,6 +601,11 @@ export function ChatWidget() {
     setSiteQuestion(/https?:\/\/|www\.|website|webpagina|\bsite\b|\blink\b/i.test(content))
     setTyping(null)
     stick.current = true
+    // Elke vraag krijgt een andere animatie, tot het antwoord er is.
+    window.clearTimeout(moveTimer.current)
+    setMove(pickMove())
+    moveStart.current = Date.now()
+    const finish = (m: Move) => perform(m, MOVE_MS - (Date.now() - moveStart.current))
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
@@ -571,6 +618,7 @@ export function ChatWidget() {
       })
       if (res.status === 429 || res.status === 503) {
         notice('busy')
+        finish('shrug')
         return
       }
       const data = await res.json()
@@ -579,9 +627,11 @@ export function ChatWidget() {
         ? data.sources.filter((u: unknown): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 3)
         : undefined
       answer({ content: data.reply, lang, sources })
+      finish('cheer')
       if (!reduceMotion) setTyping({ i: next.length, n: 1 })
     } catch {
       notice('error')
+      finish('shrug')
     } finally {
       setLoading(false)
     }
@@ -590,32 +640,37 @@ export function ChatWidget() {
   if (!pos) return null
 
   const glide = 'left .25s ease, top .25s ease, width .2s ease, height .2s ease, transform .2s ease, opacity .2s ease'
-  const buttonTransition = dragging || reduceMotion ? 'none' : glide
-  const flipping = mix !== (side === 'below' ? 1 : 0)
+  const grow = `left ${GROW_MS}ms ease, top ${GROW_MS}ms ease, width ${GROW_MS}ms ease, height ${GROW_MS}ms ease`
+  const buttonTransition = dragging || resizing || reduceMotion ? 'none' : grow
+  const screen = vp()
+  const at = placeOpen(pos, side, size, screen)
+  const head = open ? at.head : pos
+  const scale = open ? at.scale : 1
+  const pathname = router?.state.location.pathname ?? window.location.pathname
+  const showIntro = intro && !open && !dragging && !NO_READ.test(pathname)
+  const showHint = hover && !showIntro && !open && !dragging
+  const flipping = at.beside && mix !== (side === 'right' ? 1 : 0)
   // Tijdens het omklappen bepaalt `mix` de plek; een CSS-overgang op de plek zou dan achterlopen.
   const panelTransition = reduceMotion
     ? 'none'
     : flipping || dragging || resizing
       ? 'transform .2s ease, opacity .2s ease'
       : glide
-  let geom: ReturnType<typeof panelGeom> | null = null
+  let geom: (typeof at)['panel'] | null = null
   if (showPanel) {
-    const up = panelGeom(pos, 'above', size)
-    const down = panelGeom(pos, 'below', size)
-    const t = mix * mix * (3 - 2 * mix) // zacht beginnen en eindigen
-    const between = (a: number, b: number) => a + (b - a) * t
-    geom = { w: up.w, left: up.left, top: between(up.top, down.top), h: between(up.h, down.h) }
+    geom = at.panel
+    if (flipping) {
+      const a = placeOpen(pos, 'left', size, screen).panel
+      const b = placeOpen(pos, 'right', size, screen).panel
+      const t = mix * mix * (3 - 2 * mix) // zacht beginnen en eindigen
+      const between = (from: number, to: number) => from + (to - from) * t
+      geom = { w: between(a.w, b.w), left: between(a.left, b.left), top: a.top, h: a.h }
+    }
   }
-  // Staat het venster tegen de linkerrand, dan groeit het naar rechts en zit de greep rechts.
-  const handleRight = resizing ? resizing.right : !!geom && pos.x + BTN - geom.w < MARGIN
-  const handleCorner =
-    side === 'above'
-      ? handleRight
-        ? 'right-0 top-0 cursor-nesw-resize rounded-tr-2xl border-r-2 border-t-2'
-        : 'left-0 top-0 cursor-nwse-resize rounded-tl-2xl border-l-2 border-t-2'
-      : handleRight
-        ? 'bottom-0 right-0 cursor-nwse-resize rounded-br-2xl border-b-2 border-r-2'
-        : 'bottom-0 left-0 cursor-nesw-resize rounded-bl-2xl border-b-2 border-l-2'
+  const handleRight = resizing ? resizing.right : at.beside && side === 'right'
+  const handleCorner = handleRight
+    ? 'right-0 top-0 cursor-nesw-resize rounded-tr-2xl border-r-2 border-t-2'
+    : 'left-0 top-0 cursor-nwse-resize rounded-tl-2xl border-l-2 border-t-2'
   const panelStyle = geom
     ? {
         width: geom.w,
@@ -623,12 +678,12 @@ export function ChatWidget() {
         left: geom.left,
         top: geom.top,
         transition: panelTransition,
-        // Tijdens het omklappen glijdt het venster ONDER de knop langs, zodat de knop zichtbaar blijft.
-        zIndex: flipping ? 49 : 51,
+        // Tijdens het omklappen glijdt het venster achter Studi langs, zodat hij zichtbaar blijft.
+        zIndex: flipping ? OPEN_Z - 1 : OPEN_Z + 1,
         pointerEvents: open ? ('auto' as const) : ('none' as const), // tijdens fade-out niet klikbaar
         opacity: visible ? 1 : 0,
         transform: visible ? 'scale(1)' : 'scale(0.95)',
-        transformOrigin: `${side === 'above' ? 'bottom' : 'top'} right`,
+        transformOrigin: at.beside ? `bottom ${side === 'left' ? 'right' : 'left'}` : 'top right',
       }
     : undefined
 
@@ -642,7 +697,7 @@ export function ChatWidget() {
           aria-label={c.title}
           data-studi-ignore="" data-testid="chat-panel"
           data-flipping={flipping ? 'true' : 'false'}
-          data-side={side}
+          data-side={at.beside ? side : 'under'}
         >
           <div
             className={`absolute z-10 h-4 w-4 border-[#e8b84b]/70 hover:border-[#e8b84b] ${handleCorner}`}
@@ -754,40 +809,50 @@ export function ChatWidget() {
         </div>
       )}
 
+      {(showIntro || showHint) && (
+        <StudiBubble
+          key={showIntro ? 'intro' : 'hint'}
+          pos={pos}
+          screen={screen}
+          copy={c}
+          onAsk={showIntro ? openChat : undefined}
+          onClose={endIntro}
+        />
+      )}
+
       <button
+        type="button"
         data-studi-ignore="" data-testid="chat-button"
         onPointerDown={startDrag}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)}
+        onPointerLeave={() => setHover(false)}
         onClick={toggle}
         onDoubleClick={() => {
-          resetPosition()
           setOpen(false)
+          resetPosition()
         }}
-        style={{ left: pos.x, top: pos.y, width: BTN, height: BTN, touchAction: 'none', transition: buttonTransition }}
-        className="group fixed z-50 flex cursor-grab select-none items-center justify-center rounded-full active:cursor-grabbing"
-        aria-label={c.title}
+        style={{
+          left: head.x,
+          top: head.y,
+          width: BTN * scale,
+          height: BTN * scale,
+          zIndex: showPanel ? OPEN_Z : 50,
+          touchAction: 'none',
+          transition: buttonTransition,
+        }}
+        className="fixed cursor-pointer select-none rounded-full active:cursor-grabbing"
+        aria-label={open ? c.closeChat : c.openChat}
+        aria-expanded={open}
       >
-        <Studi className="h-full w-full drop-shadow-[0_3px_6px_rgba(0,0,0,0.35)]" />
-        {!dragging && (
-          <span
-            role="tooltip"
-            data-testid="chat-button-hint"
-            className={`pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded-xl border border-[#e8b84b]/60 bg-[#0d2b1f]/95 px-3 py-2 text-left text-xs leading-snug text-[#f0ebe0] opacity-0 shadow-lg shadow-black/30 backdrop-blur transition-opacity duration-200 [@media(hover:hover)]:group-hover:opacity-100 ${
-              pos.x > vp().w / 2 ? 'right-[calc(100%+10px)]' : 'left-[calc(100%+10px)]'
-            }`}
-          >
-            <span className="flex items-center gap-2 font-semibold text-[#e8b84b]">
-              <span aria-hidden="true">✥</span>
-              {c.hintMove}
-            </span>
-            <span className="mt-0.5 flex items-center gap-2 text-[#8aab96]">
-              <span aria-hidden="true">↺</span>
-              {c.hintReset}
-            </span>
-          </span>
-        )}
+        <StudiFigure
+          move={open ? move : showIntro ? 'hop' : 'rest'}
+          grown={open && at.body}
+          scale={scale}
+          animate={!reduceMotion}
+        />
       </button>
     </>
   )
