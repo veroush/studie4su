@@ -4,6 +4,7 @@ import { buttonClass } from '@/components/common/button'
 import { PageHeader } from '@/components/common/page-header'
 import { Studi } from '@/components/common/studi'
 import { PageShell } from '@/components/layout/page-shell'
+import { StudiScene } from '@/components/studi/studi-scene'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { useLanguage } from '@/lib/i18n/language-context'
 import { pageHead } from '@/lib/page-head'
@@ -26,7 +27,7 @@ function QuizChooserPage() {
         title={t('quizChooser.title')}
         highlight={t('quizChooser.titleHighlight')}
         subtitle={t('quizChooser.subtitle')}
-        illustration={<img src="/img/stickman-confused1.webp" alt="" className="h-32 w-32 object-contain" />}
+        illustration={<StudiScene scene="confused" className="h-40 w-32" />}
         overlap
       />
       <div className="container-page relative -mt-12 grid gap-6 pb-20 md:grid-cols-2 md:pb-28 lg:gap-8">

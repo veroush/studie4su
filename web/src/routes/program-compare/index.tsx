@@ -234,7 +234,7 @@ function ProgramComparePage() {
         {urlIds.length > 0 && isLoading && <LoadingState variant="light" message={t('compare.loading')} />}
 
         {urlIds.length > 0 && !isLoading && !pendingProgram && comparePrograms.length === 0 && (
-          <EmptyState variant="light" title={t('compare.loadError')} description={t('common.tryAgainLater')} />
+          <EmptyState variant="light" scene="unplugged" title={t('compare.loadError')} description={t('common.tryAgainLater')} />
         )}
 
         {isReplacing && pendingProgram && (

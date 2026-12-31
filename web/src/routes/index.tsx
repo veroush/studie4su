@@ -117,6 +117,7 @@ function Home() {
               {schoolsError && (
                 <EmptyState
                   variant="light"
+                  scene="unplugged"
                   title={t('common.couldNotLoadSchools')}
                   description={t('common.tryAgainLater')}
                 />
@@ -163,7 +164,7 @@ function Home() {
 
               {eventsLoading && <LoadingState message={t('common.loadingEvents')} />}
               {eventsError && (
-                <EmptyState title={t('common.couldNotLoadEvents')} description={t('common.tryAgainLater')} />
+                <EmptyState scene="unplugged" title={t('common.couldNotLoadEvents')} description={t('common.tryAgainLater')} />
               )}
               {!eventsLoading && !eventsError && upcomingEvents.length === 0 && (
                 <EmptyState

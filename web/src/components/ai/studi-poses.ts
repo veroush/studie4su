@@ -1,4 +1,4 @@
-import type { Move } from "./studi-moves";
+import type { Move, SceneMove } from "./studi-moves";
 
 // The skeleton, in pixels at scale 1. (0, 0) is where the neck meets the chin.
 export const SHOULDER_Y = 10;
@@ -190,6 +190,137 @@ const SEQUENCES: Record<Exclude<Move, "rest">, Sequence> = {
 	},
 };
 
+/** Studi in the scenes on the pages. */
+const SCENE_SEQUENCES: Record<SceneMove, Sequence> = {
+	point: {
+		seconds: 4,
+		poses: [
+			{ head: -7, lh: [-39, -9], rh: [12, 40] },
+			{ head: -5, dy: 1, lh: [-43, 3], rh: [12, 40] },
+			{ head: -9, lh: [-38, 21], rh: [12, 40] },
+			{ head: -5, dy: 1, lh: [-43, 3], rh: [12, 40] },
+		],
+	},
+	idea: {
+		seconds: 1.4,
+		poses: [
+			{ dy: -2, head: -5, lh: [-33, -20], rh: [12, 40] },
+			{ dy: 1, head: -1, lh: [-34, -12], rh: [12, 40] },
+		],
+	},
+	telescope: {
+		seconds: 4,
+		poses: [
+			{ tilt: 3, lh: [-31, -14], rh: [12, 40] },
+			{ tilt: -7, lh: [-31, -14], rh: [12, 40] },
+		],
+	},
+	walk: {
+		seconds: 1.1,
+		linear: true,
+		sideways: true,
+		poses: [
+			{
+				dy: 3,
+				tilt: -3,
+				lh: [-9, 25],
+				rh: [-6, 27],
+				lf: [-20, GROUND],
+				rf: [21, 85],
+			},
+			{
+				dy: -1,
+				tilt: -3,
+				head: 2,
+				lh: [-9, 25],
+				rh: [-6, 27],
+				lf: [0, GROUND],
+				rf: [8, 76],
+			},
+			{
+				dy: 3,
+				tilt: -3,
+				lh: [-9, 25],
+				rh: [-6, 27],
+				lf: [21, 85],
+				rf: [-20, GROUND],
+			},
+			{
+				dy: -1,
+				tilt: -3,
+				head: -2,
+				lh: [-9, 25],
+				rh: [-6, 27],
+				lf: [8, 76],
+				rf: [0, GROUND],
+			},
+		],
+	},
+	weigh: {
+		seconds: 2.4,
+		poses: [
+			{ head: -8, lh: [-38, 25], rh: [38, 6] },
+			{ head: 8, lh: [-38, 6], rh: [38, 25] },
+		],
+	},
+	puzzle: {
+		seconds: 3.2,
+		poses: [
+			{ head: -6, lh: [-42, 4], rh: [12, 40] },
+			{ head: -6, lh: [-42, 4], rh: [12, 40] },
+			{ head: 4, dx: 3, lh: [-26, 18], rh: [12, 40] },
+			{ head: -2, lh: [-32, -2], rh: [12, 40] },
+		],
+	},
+	// His feet go down with the stairs: one step (22 x 14) in half a turn.
+	climb: {
+		seconds: 1.6,
+		linear: true,
+		sideways: true,
+		poses: [
+			{
+				tilt: -5,
+				lh: [16, 34],
+				rh: [-20, 28],
+				lf: [-12, 74],
+				rf: [10, GROUND],
+			},
+			{ dy: -2, tilt: -5, lh: [0, 40], rh: [0, 40], lf: [-1, 81], rf: [3, 66] },
+			{
+				tilt: -5,
+				lh: [-20, 28],
+				rh: [16, 34],
+				lf: [10, GROUND],
+				rf: [-12, 74],
+			},
+			{ dy: -2, tilt: -5, lh: [0, 40], rh: [0, 40], lf: [3, 66], rf: [-1, 81] },
+		],
+	},
+	celebrate: {
+		seconds: 0.9,
+		poses: [
+			{ head: -6, lh: [-33, -16], rh: [40, 14] },
+			{ head: 5, lh: [-26, -24], rh: [40, 14], lf: [-14, 80] },
+		],
+	},
+	paint: {
+		seconds: 1.8,
+		poses: [
+			{ head: -5, lh: [-40, -5], rh: [26, 30] },
+			{ head: -3, lh: [-43, 6], rh: [26, 30] },
+			{ head: -6, lh: [-37, 14], rh: [26, 30] },
+			{ head: -4, lh: [-42, 2], rh: [26, 30] },
+		],
+	},
+	unplugged: {
+		seconds: 2.4,
+		poses: [
+			{ head: -9, lh: [-34, 8], rh: [31, 13] },
+			{ dy: 1.5, head: -5, lh: [-33, 13], rh: [30, 21] },
+		],
+	},
+};
+
 const deg = (rad: number) => (rad * 180) / Math.PI;
 // CSS angle of a bone that hangs straight down at 0 degrees.
 const angleTo = (from: Point, to: Point) =>
@@ -248,7 +379,7 @@ function solve(pose: Pose, sideways: boolean) {
 
 const n = (v: number) => Number(v.toFixed(1));
 
-function sequenceCss(move: string, seq: Sequence) {
+function sequenceCss(move: string, seq: Sequence, wrists = false) {
 	const loop = [...seq.poses, seq.poses[0]];
 	const solved = loop.map((pose) => solve(pose, !!seq.sideways));
 	// Turn the short way round between two poses.
@@ -268,6 +399,15 @@ function sequenceCss(move: string, seq: Sequence) {
 	};
 	for (const j of JOINTS)
 		parts[j] = solved.map(({ joints }) => `rotate(${n(joints[j])}deg)`);
+	if (wrists) {
+		// Turns back what the arm turned, so what he holds stays upright.
+		parts.lw = solved.map(
+			({ joints }) => `rotate(${n(-joints.la - joints.lb)}deg)`,
+		);
+		parts.rw = solved.map(
+			({ joints }) => `rotate(${n(-joints.ra - joints.rb)}deg)`,
+		);
+	}
 
 	const timing = `${seq.seconds}s ${seq.linear ? "linear" : "ease-in-out"} ${seq.times ?? "infinite"}`;
 	return Object.entries(parts)
@@ -311,3 +451,10 @@ export const POSE_CSS = [
 	...Object.entries(SEQUENCES).map(([move, seq]) => sequenceCss(move, seq)),
 	ballCss(),
 ].join("\n");
+
+/** Keyframes for one move in a scene, so a page only loads what it shows. */
+export function sceneCss(move: Exclude<Move, "rest"> | SceneMove) {
+	const seq = { ...SEQUENCES, ...SCENE_SEQUENCES }[move];
+	const css = sequenceCss(move, seq, true);
+	return move === "juggle" ? `${css}\n${ballCss()}` : css;
+}

@@ -103,6 +103,7 @@ function ProgramDetail() {
       {isError && (
         <EmptyState
           variant="light"
+          scene="unplugged"
           title={t('program.loadError')}
           description={t('common.tryAgainLater')}
           action={

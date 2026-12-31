@@ -1,7 +1,6 @@
 import { Link, useRouteContext } from '@tanstack/react-router'
-import { useEffect } from 'react'
 import { buttonClass } from '@/components/common/button'
-import { HEADER_ANIMATIONS, useLoopingFrameAnimator } from '@/hooks/use-header-stickman'
+import { StudiScene } from '@/components/studi/studi-scene'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 interface AuthGateProps {
@@ -14,10 +13,6 @@ interface AuthGateProps {
 export function AuthGate({ children, resumeTo }: AuthGateProps) {
   const { t } = useLanguage()
   const { session } = useRouteContext({ from: '__root__' })
-  const { src, play } = useLoopingFrameAnimator(8)
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: play() is a new function on every render
-  useEffect(() => play(HEADER_ANIMATIONS.celebrating), [])
 
   if (session?.user) return <>{children}</>
 
@@ -27,8 +22,8 @@ export function AuthGate({ children, resumeTo }: AuthGateProps) {
         role="status"
         className="mx-auto grid max-w-[56rem] overflow-hidden rounded-2xl border border-cream-line bg-white md:grid-cols-[20rem_1fr]"
       >
-        <div className="flex items-end justify-center bg-gold px-8 pt-8">
-          <img src={src ?? HEADER_ANIMATIONS.celebrating[0]} alt="" className="h-44 w-44 object-contain md:h-64 md:w-64" />
+        <div className="flex items-end justify-center bg-cream px-6 pt-6">
+          <StudiScene scene="celebrate" className="h-44 w-44 md:h-64 md:w-64" />
         </div>
         <div className="p-7 md:p-11">
           <h1 className="font-display text-section font-bold">{t('quiz.gateTitle')}</h1>

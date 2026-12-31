@@ -12,6 +12,7 @@ import { PageShell } from '@/components/layout/page-shell'
 import { EventCard } from '@/components/open-houses/event-card'
 import { CalendarView } from '@/components/open-houses/calendar-view'
 import type { OpenHouseEvent } from '@/components/open-houses/types'
+import { StudiScene } from '@/components/studi/studi-scene'
 import { useFavoriteIds } from '@/hooks/use-favorite-ids'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { isUpcoming } from '@/lib/event-date'
@@ -139,7 +140,7 @@ function OpenHousesPage() {
         title={t('openHouses.pageTitle')}
         highlight={t('openHouses.pageTitleHighlight')}
         subtitle={t('openHouses.pageSubtitle')}
-        illustration={<img src="/img/stickman-exploring1.webp" alt="" className="h-32 w-32 object-contain" />}
+        illustration={<StudiScene scene="door" className="h-44 w-44" />}
         overlap
       >
         {!session?.user && (
@@ -183,6 +184,7 @@ function OpenHousesPage() {
         {isError && (
           <EmptyState
             variant="light"
+            scene="unplugged"
             title={t('openHouses.couldNotLoad')}
             description={t('common.tryAgainLater')}
           />
@@ -190,6 +192,7 @@ function OpenHousesPage() {
         {!isLoading && !isError && filtered.length === 0 && (
           <EmptyState
             variant="light"
+            scene="search"
             title={t(
               filter === 'upcoming'
                 ? 'openHouses.noUpcoming'

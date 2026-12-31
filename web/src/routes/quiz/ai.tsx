@@ -8,8 +8,8 @@ import { Button, buttonClass } from '@/components/common/button'
 import { LoadingState } from '@/components/common/loading-state'
 import { EmptyState } from '@/components/common/empty-state'
 import { PageHeader } from '@/components/common/page-header'
-import { Studi } from '@/components/common/studi'
 import { PageShell } from '@/components/layout/page-shell'
+import { Celebration } from '@/components/quiz/celebration'
 import { QuizHeader } from '@/components/quiz/quiz-header'
 import { type RecommendationResult, RecommendationList } from '@/components/quiz/recommendation-card'
 import { RetakeButton } from '@/components/quiz/retake-button'
@@ -20,12 +20,7 @@ import { AiQuizProgress } from '@/components/quiz/ai/ai-quiz-progress'
 import { type AiQuestion, AiQuestionCard } from '@/components/quiz/ai/ai-question-card'
 import { AiReject } from '@/components/quiz/ai/ai-reject'
 import { AiUnderstood, type Understood } from '@/components/quiz/ai/ai-understood'
-import {
-  HEADER_ANIMATIONS,
-  getQuizAnimationStep,
-  preloadAnimationFrames,
-  useLoopingFrameAnimator,
-} from '@/hooks/use-header-stickman'
+import { quizScene } from '@/components/studi/quiz-scenes'
 
 // Inloggen is hier alleen UX; de server (/api/ai/quiz/*) controleert zelf ook.
 export const Route = createFileRoute('/quiz/ai')({
@@ -92,23 +87,7 @@ function AiQuizPage() {
   const [error, setError] = useState<ErrorKind | null>(null)
 
   const current = steps[steps.length - 1]
-  const quizAnimator = useLoopingFrameAnimator(8)
-  const resultsAnimator = useLoopingFrameAnimator(8)
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: play() is niet stabiel (nieuwe functie per render); zelfde patroon als de traditionele quiz
-  useEffect(() => {
-    if (phase === 'results') {
-      preloadAnimationFrames('celebrating')
-      resultsAnimator.play(HEADER_ANIMATIONS.celebrating)
-    } else {
-      const step = Math.max(0, (current?.turn ?? 1) - 1)
-      const { key } = getQuizAnimationStep(step)
-      quizAnimator.play(HEADER_ANIMATIONS[key])
-      preloadAnimationFrames(key, getQuizAnimationStep(step + 1).key)
-      // De quiz kan nu elk moment klaar zijn.
-      if (current?.canFinish) preloadAnimationFrames('celebrating')
-    }
-  }, [phase, current?.turn])
+  const scene = quizScene(current?.turn ?? 1)
 
   const onError = (err: unknown) => setError(err instanceof ApiError ? err.kind : 'error')
 
@@ -183,6 +162,7 @@ function AiQuizPage() {
     <div role="alert" className="rounded-2xl border border-cream-line bg-white shadow-lift">
       <EmptyState
         variant="light"
+        scene={error === 'error' ? 'unplugged' : 'confused'}
         title={t(`aiQuiz.${error}Title`)}
         description={t(`aiQuiz.${error}Desc`)}
         action={
@@ -219,25 +199,15 @@ function AiQuizPage() {
           title={results.length ? t('aiQuiz.resultsTitle') : t('aiQuiz.title')}
           highlight={results.length ? t('aiQuiz.resultsHighlight') : undefined}
           subtitle={english ? guess.summaryEn : guess.summary}
-          illustration={
-            <>
-              <img src={resultsAnimator.src} alt="" className="h-32 w-32 object-contain" />
-              {results.length > 0 && <Studi className="h-24 w-[6.75rem]" />}
-            </>
-          }
+          illustration={results.length > 0 && <Celebration />}
         />
         <div className="container-page py-10 md:py-14">
-          {/* The header hides its illustration on phones, so they celebrate here instead. */}
-          {results.length > 0 && (
-            <div aria-hidden="true" className="mb-6 flex items-end justify-center gap-3 md:hidden">
-              <img src={resultsAnimator.src} alt="" className="h-24 w-24 object-contain" />
-              <Studi className="h-16 w-[4.5rem]" />
-            </div>
-          )}
+          {results.length > 0 && <Celebration className="mb-6 md:hidden" />}
           {errorBox && <div className="mb-8">{errorBox}</div>}
           {results.length === 0 ? (
             <EmptyState
               variant="light"
+              scene="shrug"
               title={t('aiQuiz.noMatchTitle')}
               description={t('aiQuiz.noMatchDesc')}
               action={
@@ -270,7 +240,12 @@ function AiQuizPage() {
 
   return (
     <PageShell>
-      <QuizHeader title={t('aiQuiz.title')} subtitle={t('aiQuiz.subtitle')} frameSrc={quizAnimator.src}>
+      <QuizHeader
+        title={t('aiQuiz.title')}
+        subtitle={t('aiQuiz.subtitle')}
+        scene={phase === 'quiz' ? scene : 'hello'}
+        line={phase === 'quiz' ? t(`studiScenes.lines.${scene}`) : undefined}
+      >
         {phase === 'quiz' && current && (
           <AiQuizProgress turn={current.turn} confidence={current.confidence} remaining={current.remaining} />
         )}
@@ -295,7 +270,11 @@ function AiQuizPage() {
             {current.understood && <AiUnderstood understood={current.understood} />}
             {finishing || slow ? (
               <div className="rounded-2xl border border-cream-line bg-white shadow-lift">
-                <LoadingState variant="light" message={t(finishing ? 'aiQuiz.loadingResults' : 'aiQuiz.thinking')} />
+                <LoadingState
+                  variant="light"
+                  scene={finishing ? 'sort' : 'idea'}
+                  message={t(finishing ? 'aiQuiz.loadingResults' : 'aiQuiz.thinking')}
+                />
               </div>
             ) : (
               <div aria-busy={pending} className={pending ? 'opacity-60 transition-opacity duration-250' : undefined}>

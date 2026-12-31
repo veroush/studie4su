@@ -22,6 +22,22 @@ export type Move =
 	| "cheer"
 	| "shrug";
 
+/** Extra poses for the scenes on the pages (see components/studi); the chat doesn't use them. */
+export const SCENE_MOVES = [
+	"point",
+	"idea",
+	"telescope",
+	"walk",
+	"weigh",
+	"puzzle",
+	"climb",
+	"celebrate",
+	"paint",
+	"unplugged",
+] as const;
+
+export type SceneMove = (typeof SCENE_MOVES)[number];
+
 /**
  * Draws moves from a shuffled bag: all of them play once before any comes back,
  * and a new bag never starts with the move that was just shown.

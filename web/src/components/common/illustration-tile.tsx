@@ -3,8 +3,8 @@ interface IllustrationTileProps {
 	className?: string;
 }
 
-// The stickmen are black line art, which disappears on dark green. This cream
-// tile gives them paper to stand on, the same way About frames its drawings.
+// Studi's body and props are dark green lines, which disappear on a dark surface.
+// This cream tile gives them paper to stand on, the same way About frames its drawings.
 export function IllustrationTile({
 	children,
 	className = "",

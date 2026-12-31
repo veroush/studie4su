@@ -1,32 +1,24 @@
 import { useEffect, useState } from 'react'
-import { useChaserRunnerAnimation } from '@/hooks/use-state-animation'
+import { type SceneName, StudiScene } from '@/components/studi/studi-scene'
 import { prefersReducedMotion } from '@/lib/reduced-motion'
 import { useLanguage } from '@/lib/i18n/language-context'
 import { GraduateLoader } from './graduate-loader'
 
 interface LoadingStateProps {
   message?: string
-  /** 'dark' shows the graduate, 'light' the chasing stickmen (black line art needs a light surface). */
+  /** 'dark' fills up Studi's face, 'light' shows a scene with him. */
   variant?: 'dark' | 'light'
+  /** What Studi is doing on a light surface; by default he runs from his homework. */
+  scene?: SceneName
 }
 
-export function LoadingState({ message, variant = 'dark' }: LoadingStateProps) {
+export function LoadingState({ message, variant = 'dark', scene = 'homework' }: LoadingStateProps) {
   const { t } = useLanguage()
   const text = message ?? t('common.loading')
   return (
     <div role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-14">
-      {variant === 'light' ? <ChasingStickmen /> : <FillingGraduate />}
+      {variant === 'light' ? <StudiScene scene={scene} className="h-36 w-40" /> : <FillingGraduate />}
       <p className={`text-sm font-medium ${variant === 'light' ? 'text-ink-muted' : 'text-sage'}`}>{text}</p>
-    </div>
-  )
-}
-
-function ChasingStickmen() {
-  const { chaserSrc, runnerSrc } = useChaserRunnerAnimation(true)
-  return (
-    <div aria-hidden="true" className="flex items-end gap-12 border-b-2 border-ink/15 px-6">
-      <img src={chaserSrc} alt="" className="h-24 w-24 object-contain" />
-      <img src={runnerSrc} alt="" className="h-24 w-24 object-contain" />
     </div>
   )
 }

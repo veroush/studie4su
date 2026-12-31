@@ -1,4 +1,5 @@
 import { Logo } from '@/components/common/logo'
+import { StudiScene } from '@/components/studi/studi-scene'
 
 interface AuthLayoutProps {
   title: string
@@ -19,11 +20,7 @@ export function AuthLayout({ title, subtitle, quote, children }: AuthLayoutProps
         <Logo className="self-start" />
         {quote && (
           <figure className="my-auto hidden max-w-[32rem] py-12 lg:block">
-            <img
-              src="/img/stickman-following2.webp"
-              alt=""
-              className="h-44 w-44 rounded-2xl bg-cream object-contain p-4"
-            />
+            <StudiScene scene="walk" className="h-48 w-48 rounded-2xl bg-cream p-4" />
             <blockquote className="mt-10 text-balance font-display text-title font-bold text-cream">
               {quote.text}
             </blockquote>

@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { SegmentedControl } from '@/components/common/segmented-control'
 import { FavProgramCard } from '@/components/favorites/fav-program-card'
 import { EmptyTabState } from '@/components/favorites/empty-tab-state'
-import { PainterScene } from '@/components/favorites/painter-scene'
+import { StudiScene } from '@/components/studi/studi-scene'
 import { FavoriteButton } from '@/components/common/favorite-button'
 import { PageShell } from '@/components/layout/page-shell'
 import { EventLinkCard } from '@/components/open-houses/event-link-card'
@@ -138,7 +138,7 @@ function Favorites() {
         title={t('favorites.titlePrefix')}
         highlight={t('favorites.titleHighlight')}
         subtitle={t('favorites.subtitle')}
-        illustration={<PainterScene />}
+        illustration={<StudiScene scene="paint" className="h-44 w-44" />}
         overlap
       >
         {ids && (
@@ -165,7 +165,7 @@ function Favorites() {
 
         {!loaded && <LoadingState variant="light" message={t('favorites.loading')} />}
         {loadFailed && (
-          <EmptyState variant="light" title={t('favorites.loadError')} description={t('common.tryAgainLater')} />
+          <EmptyState variant="light" scene="unplugged" title={t('favorites.loadError')} description={t('common.tryAgainLater')} />
         )}
 
         {showItems && tab === 'schools' && (

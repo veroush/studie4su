@@ -124,6 +124,7 @@ function SchoolDetailPage() {
       {schoolError && (
         <EmptyState
           variant="light"
+          scene="unplugged"
           title={t("schoolDetail.loadError")}
           description={t("common.tryAgainLater")}
           action={

@@ -7,7 +7,7 @@ interface PageHeaderProps {
 	highlight?: string;
 	subtitle?: React.ReactNode;
 	breadcrumb?: BreadcrumbItem[];
-	/** Stickman artwork; hidden on small screens where the title needs the room. */
+	/** A scene with Studi; hidden on small screens where the title needs the room. */
 	illustration?: React.ReactNode;
 	/** Buttons or status under the subtitle. */
 	children?: React.ReactNode;

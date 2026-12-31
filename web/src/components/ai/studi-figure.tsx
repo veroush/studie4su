@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 import { Studi } from "@/components/common/studi";
-import type { Move } from "./studi-moves";
+import type { Move, SceneMove } from "./studi-moves";
 import { BTN, NECK } from "./studi-placement";
 import { ARM, HIP_Y, LEG, POSE_CSS, SHOULDER_Y } from "./studi-poses";
 
 // Same colours as the logo artwork.
-const INK = "#0a4d19";
-const EDGE = "#faf6ee";
-const GOLD = "#fbb70f";
+export const INK = "#0a4d19";
+export const EDGE = "#faf6ee";
+export const GOLD = "#fbb70f";
 
 export const GROW_MS = 450;
 
-const FIGURE_CSS = `
+export const FIGURE_CSS = `
 .sf-root, .sf-head { transform-origin: ${NECK.x}px ${NECK.y}px; }
 .sf-svg { transform-origin: 0 0; transform: scale(.4, 0); opacity: 0;
   transition: transform .22s ease-in .05s, opacity .1s linear .2s; }
@@ -30,11 +30,16 @@ const FIGURE_CSS = `
 @keyframes sf-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .sf-spark { animation: sf-spark .7s ease-out infinite; }
 @keyframes sf-spark { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
-${POSE_CSS}
 `;
 
 /** Things he holds in his left or right hand; (0, 0) is the hand, the arm points down. */
-function HandProp({ move, side }: { move: Move; side: "l" | "r" }) {
+export function HandProp({
+	move,
+	side,
+}: {
+	move: Move | SceneMove;
+	side: "l" | "r";
+}) {
 	if (move === "search" && side === "l")
 		return (
 			<g className="sf-prop">
@@ -49,7 +54,7 @@ function HandProp({ move, side }: { move: Move; side: "l" | "r" }) {
 }
 
 /** Things in front of his chest or around him; (0, 0) is the neck. */
-function BodyProp({ move }: { move: Move }) {
+export function BodyProp({ move }: { move: Move | SceneMove }) {
 	switch (move) {
 		case "read":
 			return (
@@ -172,7 +177,7 @@ function BodyProp({ move }: { move: Move }) {
 }
 
 /** In his writing hand; tilted against the angle of his forearm. */
-function Pencil() {
+export function Pencil() {
 	return (
 		<g className="sf-prop">
 			<g strokeLinejoin="round">
@@ -184,10 +189,10 @@ function Pencil() {
 	);
 }
 
-type LimbEnds = Partial<Record<"lh" | "rh" | "lf" | "rf", ReactNode>>;
+export type LimbEnds = Partial<Record<"lh" | "rh" | "lf" | "rf", ReactNode>>;
 
 /** The skeleton. Drawn once per layer, so an outline never crosses the line of another limb. */
-function Rig({
+export function Rig({
 	bones,
 	ends = {},
 	children,
@@ -227,6 +232,17 @@ function Rig({
 	);
 }
 
+/** His hands and shoes. Running or walking, both shoes point the way he is going. */
+export function limbEnds(sideways: boolean): LimbEnds {
+	const toe = (dir: number) => <path d={`M0 0H${dir * 6}`} />;
+	return {
+		lf: toe(-1),
+		rf: toe(sideways ? -1 : 1),
+		lh: <path d="M0 0v.1" strokeWidth="1.5em" />,
+		rh: <path d="M0 0v.1" strokeWidth="1.5em" />,
+	};
+}
+
 /**
  * Studi with a stickman body that grows out of his head. The box is as big as his head
  * (times `scale`); the body hangs below it. Decorative: the chat itself has the text.
@@ -242,14 +258,7 @@ export function StudiFigure({
 	scale: number;
 	animate: boolean;
 }) {
-	const toe = (dir: number) => <path d={`M0 0H${dir * 6}`} />;
-	const running = move === "run";
-	const ends: LimbEnds = {
-		lf: toe(-1),
-		rf: toe(running ? -1 : 1),
-		lh: <path d="M0 0v.1" strokeWidth="1.5em" />,
-		rh: <path d="M0 0v.1" strokeWidth="1.5em" />,
-	};
+	const ends = limbEnds(move === "run");
 	return (
 		<span
 			aria-hidden="true"
@@ -265,6 +274,7 @@ export function StudiFigure({
 			}}
 		>
 			<style>{FIGURE_CSS}</style>
+			<style>{POSE_CSS}</style>
 			<span className="sf-root absolute inset-0 block">
 				<svg
 					className="sf-svg absolute overflow-visible"

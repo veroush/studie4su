@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/common/page-header"
 import { PageShell } from "@/components/layout/page-shell"
 import { SchoolCard } from "@/components/schools/school-card"
 import { NO_FILTERS, SchoolToolbar } from "@/components/schools/school-toolbar"
+import { StudiScene } from "@/components/studi/studi-scene"
 import { usePageTitle } from "@/hooks/use-page-title"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { pageHead } from "@/lib/page-head"
@@ -57,10 +58,7 @@ function SchoolsPage() {
         highlight={t("schools.pageTitleHighlight")}
         subtitle={t("schools.pageDescription")}
         illustration={
-          <>
-            <img src="/img/scholen_stickman1.5.png" alt="" className="h-28 w-auto lg:h-32" />
-            <img src="/img/scholen_stickman2.5.png" alt="" className="h-28 w-auto lg:h-32" />
-          </>
+          <StudiScene scene="school" className="h-40 w-44" />
         }
         overlap
       />
@@ -73,7 +71,7 @@ function SchoolsPage() {
         {isLoading && <LoadingState variant="light" message={t("schools.loading")} />}
 
         {isError && (
-          <EmptyState variant="light" title={t("schools.couldNotLoad")} description={t("common.tryAgainLater")} />
+          <EmptyState variant="light" scene="unplugged" title={t("schools.couldNotLoad")} description={t("common.tryAgainLater")} />
         )}
 
         {!isLoading && !isError && (
@@ -86,6 +84,7 @@ function SchoolsPage() {
             {filtered.length === 0 ? (
               <EmptyState
                 variant="light"
+                scene="search"
                 title={t("schools.noResults")}
                 description={t("schools.noResultsDesc")}
                 action={

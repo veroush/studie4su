@@ -11,18 +11,14 @@ import { AuthGate } from '@/components/quiz/auth-gate'
 import { type RecommendationResult, RecommendationList } from '@/components/quiz/recommendation-card'
 import { ProgressBar } from '@/components/quiz/progress-bar'
 import { QuestionCard } from '@/components/quiz/question-card'
+import { Celebration } from '@/components/quiz/celebration'
 import { QuizHeader } from '@/components/quiz/quiz-header'
 import { QuizNavRow } from '@/components/quiz/quiz-nav-row'
 import { RetakeButton } from '@/components/quiz/retake-button'
 import { usePageTitle } from '@/hooks/use-page-title'
 import { pageHead } from '@/lib/page-head'
 import { quizQuestionsQuery } from '@/lib/queries'
-import {
-  HEADER_ANIMATIONS,
-  getQuizAnimationStep,
-  preloadAnimationFrames,
-  useLoopingFrameAnimator,
-} from '@/hooks/use-header-stickman'
+import { quizScene } from '@/components/studi/quiz-scenes'
 import { useEffect } from 'react'
 
 export const Route = createFileRoute('/quiz/traditional')({
@@ -60,9 +56,6 @@ function QuizPage() {
   const [results, setResults] = useState<RecommendationResult[] | null>(null)
   const [submitError, setSubmitError] = useState(false)
 
-  const quizAnimator = useLoopingFrameAnimator(8)
-  const resultsAnimator = useLoopingFrameAnimator(8)
-
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(PENDING_RESULTS_KEY) ?? 'null')
@@ -78,20 +71,6 @@ function QuizPage() {
   useEffect(() => {
     if (showResults && session?.user) sessionStorage.removeItem(PENDING_RESULTS_KEY)
   }, [showResults, session])
-
-  useEffect(() => {
-    if (showResults) return
-    const animStep = getQuizAnimationStep(step)
-    quizAnimator.play(HEADER_ANIMATIONS[animStep.key])
-    preloadAnimationFrames(animStep.key, getQuizAnimationStep(step + 1).key)
-    if (questions && step >= questions.length - 2) preloadAnimationFrames('celebrating')
-  }, [step, showResults, questions])
-
-  useEffect(() => {
-    if (!showResults) return
-    preloadAnimationFrames('celebrating')
-    resultsAnimator.play(HEADER_ANIMATIONS.celebrating)
-  }, [showResults])
 
   const recommendMutation = useMutation({
     mutationFn: async (): Promise<RecommendResponse> => {
@@ -138,13 +117,16 @@ function QuizPage() {
             title={t('quiz.resultsTitle')}
             highlight={t('quiz.resultsHighlight')}
             subtitle={t('quiz.resultsSubtitle')}
-            illustration={<img src={resultsAnimator.src} alt="" className="h-32 w-32 object-contain" />}
+            illustration={!!results?.length && <Celebration />}
           />
           <div className="container-page py-10 md:py-14">
             {results && results.length > 0 ? (
-              <RecommendationList results={results} />
+              <>
+                <Celebration className="mb-6 md:hidden" />
+                <RecommendationList results={results} />
+              </>
             ) : (
-              <EmptyState variant="light" title={t('quiz.noResultsTitle')} description={t('quiz.noResultsDesc')} />
+              <EmptyState variant="light" scene="shrug" title={t('quiz.noResultsTitle')} description={t('quiz.noResultsDesc')} />
             )}
             <RetakeButton onRetake={retake} />
           </div>
@@ -156,7 +138,7 @@ function QuizPage() {
   if (isError || !questions || questions.length === 0) {
     return (
       <PageShell>
-        <EmptyState variant="light" title={t('quiz.couldNotLoad')} description={t('common.tryAgainLater')} />
+        <EmptyState variant="light" scene="unplugged" title={t('quiz.couldNotLoad')} description={t('common.tryAgainLater')} />
       </PageShell>
     )
   }
@@ -170,6 +152,7 @@ function QuizPage() {
     : typeof currentAnswer === 'string' && currentAnswer !== ''
 
   const total = questions.length
+  const scene = quizScene(step + 1)
 
   function toggleOption(optionText: string) {
     setAnswers((prev) => {
@@ -210,7 +193,7 @@ function QuizPage() {
 
   return (
     <PageShell>
-      <QuizHeader title={t('quiz.title')} subtitle={t('quiz.subtitle')} frameSrc={quizAnimator.src}>
+      <QuizHeader title={t('quiz.title')} scene={scene} line={t(`studiScenes.lines.${scene}`)}>
         <ProgressBar
           label={t('quiz.progress', { current: step + 1, total })}
           detail={`${Math.round(((step + 1) / total) * 100)}%`}
