@@ -58,13 +58,7 @@ function Home() {
         <Navbar />
 
         <main id="content">
-          <Hero
-            stats={[
-              { value: schools ? `${schools.length}` : '—', label: t('home.statSchools') },
-              { value: schools ? `${totalPrograms}` : '—', label: t('home.statPrograms') },
-              { value: '2 min', label: t('home.statQuiz') },
-            ]}
-          />
+          <Hero schoolCount={schools?.length} programCount={totalPrograms} />
 
           <section className="pb-20 pt-4 md:pb-28">
             <div className="container-page">

@@ -401,6 +401,44 @@ export function Bulb() {
 	);
 }
 
+/** Around his neck. */
+export function Stethoscope() {
+	const tube = "M-10 3C-11 16 -6 21 0 22C6 21 11 16 10 3M0 22V31";
+	return (
+		<g strokeLinejoin="round">
+			<path d={tube} stroke={EDGE} strokeWidth={8} />
+			<circle cy={35} r={8} fill={EDGE} />
+			<path d={tube} stroke={GREEN} strokeWidth={3.6} />
+			<circle cy={35} r={5} fill={GOLD} stroke={INK} strokeWidth={2.3} />
+		</g>
+	);
+}
+
+/** Hangs from his hand. */
+export function Scales() {
+	const frame =
+		"M0 0V34M-20 10H20M-20 10L-28 27M-20 10L-12 27M20 10L12 27M20 10L28 27";
+	const pans = "M-30 27H-10A10 8 0 0 1 -30 27ZM10 27H30A10 8 0 0 1 10 27Z";
+	return (
+		<g strokeLinejoin="round">
+			<path d={frame + pans} stroke={EDGE} strokeWidth={7.5} />
+			<path d={frame} stroke={INK} strokeWidth={2.4} />
+			<path d={pans} fill={GOLD} stroke={INK} strokeWidth={2.3} />
+			<circle cy={10} r={3.6} fill={GOLD} stroke={INK} strokeWidth={2} />
+		</g>
+	);
+}
+
+export function DoctorsBag() {
+	return (
+		<g stroke={INK} strokeWidth={2.3} strokeLinejoin="round">
+			<path d="M-6 8V1H6V8" />
+			<path d="M-15 8H15V28H-15Z" fill="#fff" />
+			<path d="M0 12.5V23.5M-5.5 18H5.5" stroke={RED} strokeWidth={4} />
+		</g>
+	);
+}
+
 export function Telescope() {
 	return (
 		<g

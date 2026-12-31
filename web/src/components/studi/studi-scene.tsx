@@ -21,6 +21,7 @@ import {
 	Cards,
 	Confetti,
 	Diploma,
+	DoctorsBag,
 	Easel,
 	Flag,
 	GoodChoice,
@@ -34,11 +35,13 @@ import {
 	PuzzleBoard,
 	PuzzlePiece,
 	RunLines,
+	Scales,
 	School,
 	Signpost,
 	Socket,
 	Stairs,
 	Stars,
+	Stethoscope,
 	Telescope,
 } from "./scene-props";
 
@@ -155,6 +158,17 @@ export const SCENES = {
 		mouth: "unsure",
 		back: () => <Socket />,
 		left: <Plug />,
+	},
+	judge: {
+		move: "point",
+		box: "-80 -80 138 174",
+		left: <Scales />,
+	},
+	doctor: {
+		move: "wave",
+		box: BOX,
+		left: <DoctorsBag />,
+		front: <Stethoscope />,
 	},
 	sort: {
 		move: "point",

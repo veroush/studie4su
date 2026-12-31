@@ -396,6 +396,55 @@ html::-webkit-scrollbar {
   to   { clip-path: inset(0 100% 0 0); }
 }
 
+/* ── Homepage hero: the career rises out of the line that Studi stands on.
+   --type is the size of the words, --u one unit of Studi's drawing. ───── */
+.hero {
+  min-height: calc(100svh - 69px);
+  --type: min(13vw, 11svh);
+  --u: min(.34vw, .2svh);
+}
+@media (min-width: 48rem) {
+  .hero {
+    --type: min(8.6vw, 17svh, 8.5rem);
+    --u: min(var(--type) / 54, .3svh);
+    /* No half a page of empty sky on a tablet held upright. */
+    min-height: min(100svh - 69px, 90vw);
+  }
+}
+.hero-type {
+  font-size: var(--type);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.hero-ground { line-height: 1.3; overflow: clip; }
+.hero-word { animation: hero-rise .55s cubic-bezier(.2,.9,.25,1); }
+@keyframes hero-rise {
+  from { transform: translateY(105%); }
+}
+.hero-studi {
+  position: relative;
+  align-self: flex-end;
+  width: calc(var(--u) * 180);
+  height: calc(var(--u) * 176);
+  pointer-events: none;
+}
+.hero-studi > div {
+  position: absolute;
+  left: calc(var(--u) * (118 + var(--x)));
+  bottom: calc(var(--u) * var(--below) * -1);
+  width: calc(var(--u) * var(--w));
+  height: calc(var(--u) * var(--h));
+}
+@media (min-width: 48rem) {
+  .hero-studi {
+    position: absolute;
+    /* The wider the screen, the further he walks out of the text column. */
+    right: calc(1rem - clamp(0px, (100vw - 75rem) * .25, 11rem));
+    bottom: 0;
+  }
+}
+
 /* ── Reduced motion: one rule for the whole site ───────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after,
