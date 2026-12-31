@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PROGRAMS, SCHOOLS } from "../../../prisma/catalogue";
 
 const { generateContent, db } = vi.hoisted(() => ({
@@ -415,6 +415,64 @@ describe("eigen woorden (Gemini)", () => {
 		expect(res.understood).toEqual({ ok: false, items: [] });
 		expect(res.question.id).toBe("level");
 		expect((await tap(res, HAVO)).status).toBe("question");
+	});
+	describe("trage modellen", () => {
+		const modelsUsed = () => generateContent.mock.calls.map(([a]) => a.model);
+		const hang = () => new Promise(() => {});
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it("begint met een snel model", async () => {
+			generateContent.mockResolvedValue(signals([]));
+			await send("/start", { about: ABOUT });
+			expect(modelsUsed()).toEqual(["gemini-3.5-flash-lite"]);
+		});
+		it("antwoordt het eerste model niet, dan leest het volgende de tekst", async () => {
+			generateContent
+				.mockImplementationOnce(hang)
+				.mockResolvedValue(signals([{ id: "help", answer: "yes" }]));
+			const pending = send("/start", { about: ABOUT });
+			await vi.advanceTimersByTimeAsync(6_000);
+			const res = await pending;
+			expect(res.understood.ok).toBe(true);
+			expect(res.understood.items).toHaveLength(1);
+			expect(modelsUsed()).toEqual([
+				"gemini-3.5-flash-lite",
+				"gemini-3.1-flash-lite",
+			]);
+		});
+		it("antwoordt geen enkel model, dan begint de quiz na 15 seconden zonder", async () => {
+			generateContent.mockImplementation(hang);
+			const pending = post("/start", { about: ABOUT });
+			await vi.advanceTimersByTimeAsync(15_000);
+			const res = await pending;
+			expect(res.status).toBe(200);
+			expect((await res.json()).understood).toEqual({ ok: false, items: [] });
+			const calls = generateContent.mock.calls.length;
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(generateContent).toHaveBeenCalledTimes(calls);
+		});
+		it("na 15 seconden volgen geen nieuwe pogingen meer", async () => {
+			// Elke poging geeft pas na 5,5 seconde een storing: de vierde zou te laat zijn.
+			generateContent.mockImplementation(
+				() =>
+					new Promise((_, reject) =>
+						setTimeout(
+							() => reject(Object.assign(new Error(), { status: 503 })),
+							5_500,
+						),
+					),
+			);
+			const pending = send("/start", { about: ABOUT });
+			await vi.advanceTimersByTimeAsync(15_000);
+			expect((await pending).understood.ok).toBe(false);
+			await vi.advanceTimersByTimeAsync(60_000);
+			expect(generateContent).toHaveBeenCalledTimes(3);
+		});
 	});
 	it("zonder key of zonder tekst wordt Gemini niet gebruikt", async () => {
 		expect((await send("/start", { about: "   " })).understood).toBeNull();

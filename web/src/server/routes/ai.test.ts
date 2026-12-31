@@ -122,7 +122,7 @@ describe("Gemini overbelast of limiet bereikt", () => {
   it("tweede model ook overbelast: probeert het derde", async () => {
     generateContent.mockRejectedValueOnce(err(503)).mockRejectedValueOnce(err(503)).mockRejectedValueOnce(err(503));
     expect((await post({ messages: user })).status).toBe(200);
-    expect(modelsUsed()).toEqual(["gemini-3.6-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"]);
+    expect(modelsUsed()).toEqual(["gemini-3.6-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
   });
   it("alle modellen overbelast: nette 'busy'-melding met status 503", async () => {
     generateContent.mockRejectedValue(err(503));

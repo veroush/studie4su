@@ -58,7 +58,7 @@ import {
 	UNKNOWN,
 } from "../ai-quiz/questions";
 import { type QuizState, signState, verifyState } from "../ai-quiz/token";
-import { generate, withTimeout } from "../lib/gemini";
+import { FAST_MODELS, generate } from "../lib/gemini";
 import type { AuthVariables } from "../middleware/session";
 
 const aiQuizRoutes = new Hono<{ Variables: AuthVariables }>();
@@ -67,7 +67,12 @@ const aiQuizRoutes = new Hono<{ Variables: AuthVariables }>();
 const db = prisma as any;
 
 // Eigen woorden zijn een extraatje: duurt het te lang, dan begint de quiz zonder.
-const ABOUT_TIMEOUT_MS = 8_000;
+// Per poging een kortere limiet, zodat na een model dat niet antwoordt nog een ander aan de beurt komt.
+const ABOUT_LIMITS = {
+	models: FAST_MODELS,
+	attemptMs: 6_000,
+	totalMs: 15_000,
+};
 
 type State = Omit<QuizState, "iat" | "exp" | "v">;
 
@@ -140,18 +145,18 @@ async function understand(
 	if (!geminiReady(uid)) return null;
 	try {
 		const { system, user } = signalPrompt(about, rejected);
-		const response = await withTimeout(
-			() =>
-				generate({
-					contents: [{ role: "user", parts: [{ text: user }] }],
-					config: {
-						systemInstruction: system,
-						responseMimeType: "application/json",
-						responseSchema: signalSchema,
-						maxOutputTokens: 1024,
-					},
-				}),
-			ABOUT_TIMEOUT_MS,
+		const response = await generate(
+			{
+				contents: [{ role: "user", parts: [{ text: user }] }],
+				config: {
+					systemInstruction: system,
+					responseMimeType: "application/json",
+					responseSchema: signalSchema,
+					// "Denk-tokens" tellen mee, dus ruim genomen.
+					maxOutputTokens: 4096,
+				},
+			},
+			ABOUT_LIMITS,
 		);
 		logUsage("eigen woorden", response);
 		return parseSignals(response.text);
