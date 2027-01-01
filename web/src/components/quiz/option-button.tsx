@@ -1,14 +1,10 @@
-import { Check } from 'lucide-react'
-
 interface OptionButtonProps {
   label: string
   selected: boolean
-  /** Square box for "choose several", round for "choose one". */
-  multiple: boolean
   onClick: () => void
 }
 
-export function OptionButton({ label, selected, multiple, onClick }: OptionButtonProps) {
+export function OptionButton({ label, selected, onClick }: OptionButtonProps) {
   return (
     <button
       type="button"
@@ -20,11 +16,11 @@ export function OptionButton({ label, selected, multiple, onClick }: OptionButto
     >
       <span
         aria-hidden="true"
-        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center border-2 transition-colors duration-150 ${
-          multiple ? 'rounded-md' : 'rounded-full'
-        } ${selected ? 'border-green bg-green text-white' : 'border-ink-muted/45'}`}
+        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 ${
+          selected ? 'border-green bg-green' : 'border-ink-muted/45'
+        }`}
       >
-        {selected && (multiple ? <Check size={16} strokeWidth={3} /> : <span className="h-2.5 w-2.5 rounded-full bg-white" />)}
+        {selected && <span className="h-2.5 w-2.5 rounded-full bg-white" />}
       </span>
       {label}
     </button>

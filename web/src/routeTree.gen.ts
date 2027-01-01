@@ -20,7 +20,6 @@ import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as AdminDashboardRouteImport } from './routes/admin/dashboard'
 import { Route as AdminOpenhousesRouteImport } from './routes/admin/openhouses'
 import { Route as AdminProgramsRouteImport } from './routes/admin/programs'
-import { Route as AdminQuizRouteImport } from './routes/admin/quiz'
 import { Route as AdminSchoolsRouteImport } from './routes/admin/schools'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminStatisticsRouteImport } from './routes/admin/statistics'
@@ -30,8 +29,7 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as OpenHousesIndexRouteImport } from './routes/open-houses/index'
 import { Route as ProgramCompareIndexRouteImport } from './routes/program-compare/index'
 import { Route as QuizIndexRouteImport } from './routes/quiz/index'
-import { Route as QuizAiRouteImport } from './routes/quiz/ai'
-import { Route as QuizTraditionalRouteImport } from './routes/quiz/traditional'
+import { Route as QuizSplatRouteImport } from './routes/quiz/$'
 import { Route as SchoolsIndexRouteImport } from './routes/schools/index'
 import { Route as ProgramsProgramIdIndexRouteImport } from './routes/programs/$programId/index'
 import { Route as SchoolsSchoolIdIndexRouteImport } from './routes/schools/$schoolId/index'
@@ -91,11 +89,6 @@ const AdminProgramsRoute = AdminProgramsRouteImport.update({
   path: '/programs',
   getParentRoute: () => AdminRouteRoute,
 } as any)
-const AdminQuizRoute = AdminQuizRouteImport.update({
-  id: '/quiz',
-  path: '/quiz',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
 const AdminSchoolsRoute = AdminSchoolsRouteImport.update({
   id: '/schools',
   path: '/schools',
@@ -141,14 +134,9 @@ const QuizIndexRoute = QuizIndexRouteImport.update({
   path: '/quiz/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const QuizAiRoute = QuizAiRouteImport.update({
-  id: '/quiz/ai',
-  path: '/quiz/ai',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QuizTraditionalRoute = QuizTraditionalRouteImport.update({
-  id: '/quiz/traditional',
-  path: '/quiz/traditional',
+const QuizSplatRoute = QuizSplatRouteImport.update({
+  id: '/quiz/$',
+  path: '/quiz/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SchoolsIndexRoute = SchoolsIndexRouteImport.update({
@@ -178,15 +166,13 @@ export interface FileRoutesByFullPath {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/openhouses': typeof AdminOpenhousesRoute
   '/admin/programs': typeof AdminProgramsRoute
-  '/admin/quiz': typeof AdminQuizRoute
   '/admin/schools': typeof AdminSchoolsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/$': typeof ApiSplatRoute
-  '/quiz/ai': typeof QuizAiRoute
-  '/quiz/traditional': typeof QuizTraditionalRoute
+  '/quiz/$': typeof QuizSplatRoute
   '/about/': typeof AboutIndexRoute
   '/open-houses/': typeof OpenHousesIndexRoute
   '/program-compare/': typeof ProgramCompareIndexRoute
@@ -206,15 +192,13 @@ export interface FileRoutesByTo {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/openhouses': typeof AdminOpenhousesRoute
   '/admin/programs': typeof AdminProgramsRoute
-  '/admin/quiz': typeof AdminQuizRoute
   '/admin/schools': typeof AdminSchoolsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/$': typeof ApiSplatRoute
-  '/quiz/ai': typeof QuizAiRoute
-  '/quiz/traditional': typeof QuizTraditionalRoute
+  '/quiz/$': typeof QuizSplatRoute
   '/about': typeof AboutIndexRoute
   '/open-houses': typeof OpenHousesIndexRoute
   '/program-compare': typeof ProgramCompareIndexRoute
@@ -235,15 +219,13 @@ export interface FileRoutesById {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/openhouses': typeof AdminOpenhousesRoute
   '/admin/programs': typeof AdminProgramsRoute
-  '/admin/quiz': typeof AdminQuizRoute
   '/admin/schools': typeof AdminSchoolsRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
   '/admin/students': typeof AdminStudentsRoute
   '/admin/users': typeof AdminUsersRoute
   '/api/$': typeof ApiSplatRoute
-  '/quiz/ai': typeof QuizAiRoute
-  '/quiz/traditional': typeof QuizTraditionalRoute
+  '/quiz/$': typeof QuizSplatRoute
   '/about/': typeof AboutIndexRoute
   '/open-houses/': typeof OpenHousesIndexRoute
   '/program-compare/': typeof ProgramCompareIndexRoute
@@ -265,15 +247,13 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/openhouses'
     | '/admin/programs'
-    | '/admin/quiz'
     | '/admin/schools'
     | '/admin/settings'
     | '/admin/statistics'
     | '/admin/students'
     | '/admin/users'
     | '/api/$'
-    | '/quiz/ai'
-    | '/quiz/traditional'
+    | '/quiz/$'
     | '/about/'
     | '/open-houses/'
     | '/program-compare/'
@@ -293,15 +273,13 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/openhouses'
     | '/admin/programs'
-    | '/admin/quiz'
     | '/admin/schools'
     | '/admin/settings'
     | '/admin/statistics'
     | '/admin/students'
     | '/admin/users'
     | '/api/$'
-    | '/quiz/ai'
-    | '/quiz/traditional'
+    | '/quiz/$'
     | '/about'
     | '/open-houses'
     | '/program-compare'
@@ -321,15 +299,13 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/admin/openhouses'
     | '/admin/programs'
-    | '/admin/quiz'
     | '/admin/schools'
     | '/admin/settings'
     | '/admin/statistics'
     | '/admin/students'
     | '/admin/users'
     | '/api/$'
-    | '/quiz/ai'
-    | '/quiz/traditional'
+    | '/quiz/$'
     | '/about/'
     | '/open-houses/'
     | '/program-compare/'
@@ -348,8 +324,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   ApiSplatRoute: typeof ApiSplatRoute
-  QuizAiRoute: typeof QuizAiRoute
-  QuizTraditionalRoute: typeof QuizTraditionalRoute
+  QuizSplatRoute: typeof QuizSplatRoute
   AboutIndexRoute: typeof AboutIndexRoute
   OpenHousesIndexRoute: typeof OpenHousesIndexRoute
   ProgramCompareIndexRoute: typeof ProgramCompareIndexRoute
@@ -438,13 +413,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProgramsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
-    '/admin/quiz': {
-      id: '/admin/quiz'
-      path: '/quiz'
-      fullPath: '/admin/quiz'
-      preLoaderRoute: typeof AdminQuizRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
     '/admin/schools': {
       id: '/admin/schools'
       path: '/schools'
@@ -508,18 +476,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/quiz/ai': {
-      id: '/quiz/ai'
-      path: '/quiz/ai'
-      fullPath: '/quiz/ai'
-      preLoaderRoute: typeof QuizAiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/quiz/traditional': {
-      id: '/quiz/traditional'
-      path: '/quiz/traditional'
-      fullPath: '/quiz/traditional'
-      preLoaderRoute: typeof QuizTraditionalRouteImport
+    '/quiz/$': {
+      id: '/quiz/$'
+      path: '/quiz/$'
+      fullPath: '/quiz/$'
+      preLoaderRoute: typeof QuizSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/schools/': {
@@ -550,7 +511,6 @@ interface AdminRouteRouteChildren {
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminOpenhousesRoute: typeof AdminOpenhousesRoute
   AdminProgramsRoute: typeof AdminProgramsRoute
-  AdminQuizRoute: typeof AdminQuizRoute
   AdminSchoolsRoute: typeof AdminSchoolsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminStatisticsRoute: typeof AdminStatisticsRoute
@@ -562,7 +522,6 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminDashboardRoute: AdminDashboardRoute,
   AdminOpenhousesRoute: AdminOpenhousesRoute,
   AdminProgramsRoute: AdminProgramsRoute,
-  AdminQuizRoute: AdminQuizRoute,
   AdminSchoolsRoute: AdminSchoolsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminStatisticsRoute: AdminStatisticsRoute,
@@ -583,8 +542,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   ApiSplatRoute: ApiSplatRoute,
-  QuizAiRoute: QuizAiRoute,
-  QuizTraditionalRoute: QuizTraditionalRoute,
+  QuizSplatRoute: QuizSplatRoute,
   AboutIndexRoute: AboutIndexRoute,
   OpenHousesIndexRoute: OpenHousesIndexRoute,
   ProgramCompareIndexRoute: ProgramCompareIndexRoute,

@@ -1,19 +1,29 @@
-import { useState } from 'react'
-import { ShieldCheck, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Lock, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@/components/common/button'
 import { Studi } from '@/components/common/studi'
 import { AboutField } from '@/components/quiz/ai/about-field'
+import { readAbout } from '@/components/quiz/ai/saved-about'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 interface AiQuizIntroProps {
   /** `about` is empty when the student skipped the text. */
   onStart: (about: string) => void
   isPending: boolean
+  /** Tells visitors that the start button takes them to the login page first. */
+  needsLogin: boolean
 }
 
-export function AiQuizIntro({ onStart, isPending }: AiQuizIntroProps) {
+export function AiQuizIntro({ onStart, isPending, needsLogin }: AiQuizIntroProps) {
   const { t } = useLanguage()
   const [about, setAbout] = useState('')
+
+  // Back from the login page: what they typed is still there.
+  useEffect(() => {
+    const saved = readAbout()
+    if (saved) setAbout(saved)
+  }, [])
+
   return (
     <form
       onSubmit={(e) => {
@@ -42,10 +52,17 @@ export function AiQuizIntro({ onStart, isPending }: AiQuizIntroProps) {
           {t('aiQuiz.introPrivacy')} {t('aiQuiz.aboutPrivacy')}
         </span>
       </p>
-      <Button type="submit" size="lg" loading={isPending} className="mt-7 max-sm:w-full">
-        {!isPending && <Sparkles size={18} aria-hidden="true" />}
-        {isPending ? t('aiQuiz.thinking') : t('aiQuiz.start')}
-      </Button>
+      <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Button type="submit" size="lg" loading={isPending} className="max-sm:w-full">
+          {!isPending && <Sparkles size={18} aria-hidden="true" />}
+          {isPending ? t('aiQuiz.thinking') : t('aiQuiz.start')}
+        </Button>
+        {needsLogin && (
+          <p className="flex items-center gap-2 text-sm text-ink-muted">
+            <Lock size={15} className="flex-shrink-0" aria-hidden="true" /> {t('aiQuiz.loginFirst')}
+          </p>
+        )}
+      </div>
     </form>
   )
 }

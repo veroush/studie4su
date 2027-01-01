@@ -96,7 +96,7 @@ async function loadModel(): Promise<Model> {
 	return model;
 }
 
-// Vraag 1 gebruikt de diploma-opties van de gewone quiz (vraag q_diplomas) als die er zijn.
+// Vraag 1 gebruikt de diploma-opties uit de database (vraag q_diplomas) als die er zijn.
 async function loadLevelOptions() {
 	try {
 		const q = await db.question.findUnique({
@@ -244,7 +244,7 @@ async function guess(
 		}
 	}
 
-	// Anoniem bewaren voor de statistieken, net als de gewone quiz: geen userId, geen antwoorden.
+	// Anoniem bewaren voor de statistieken: geen userId, geen antwoorden.
 	// Alleen de eerste gok telt, anders telt één quiz meer keren mee.
 	if (best && state.guesses === 0) {
 		try {

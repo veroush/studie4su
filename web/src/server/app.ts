@@ -12,9 +12,7 @@ import adminSettingsRoutes from "./routes/admin-settings";
 import favoritesRoutes from "./routes/favorites";
 import openHouseRoutes, { openHouseAdminRoutes } from "./routes/open-houses";
 import programRoutes from "./routes/programs";
-import quizRoutes from "./routes/quiz";
 import schoolRoutes from "./routes/schools";
-import quizQuestionRoutes from "./routes/quiz-questions";
 import statisticsRoutes from "./routes/statistics";
 import trackingRoutes from "./routes/tracking";
 
@@ -31,7 +29,6 @@ app.route("/track", trackingRoutes);
 // Everything below can read c.get("user").
 app.use("*", attachSession);
 
-app.route("/quiz", quizRoutes);
 app.use("/ai/quiz/*", requireAuth);
 app.route("/ai/quiz", aiQuizRoutes);
 app.route("/ai", aiRoutes);
@@ -40,7 +37,6 @@ app.use("/admin/*", requireAuth, adminOnly);
 app.route("/admin", adminRoutes);
 app.route("/admin/settings", adminSettingsRoutes);
 app.route("/admin/ai-scraper", aiScraperRoutes);
-app.route("/admin/quiz-questions", quizQuestionRoutes);
 app.route("/admin/statistics", statisticsRoutes); 
 
 app.use("/openhouses", optionalAuth);

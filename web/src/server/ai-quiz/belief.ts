@@ -3,12 +3,12 @@
 // passende opleidingen kansrijker, en de volgende vraag is er een die de meeste twijfel wegneemt.
 // Geen enkel antwoord sluit een opleiding uit, dus een vergissing is later te herstellen.
 // Pure logica: geen database, geen AI. De kansen worden steeds opnieuw uit de antwoorden berekend.
-import { levelReason } from "./engine";
 import {
 	CLUSTERS,
 	type Cluster,
 	type IndexedProgram,
 	isCluster,
+	LEVEL_LABELS,
 } from "./facets";
 import {
 	type Answer,
@@ -274,6 +274,20 @@ export function matchPercent(
 	return Math.round(Math.max(50, Math.min(98, pct)));
 }
 
+/** Past de vooropleiding bij de toelatingseisen? Null als een van beide onbekend is. */
+function levelReason(level: number, required: number): Text | null {
+	if (!level || !required) return null;
+	if (level < required)
+		return {
+			nl: `Let op: hiervoor heb je meestal ${LEVEL_LABELS.nl[required]} nodig`,
+			en: `Note: this usually requires ${LEVEL_LABELS.en[required]}`,
+		};
+	return {
+		nl: "Je vooropleiding past bij de toelatingseisen",
+		en: "Your prior education fits the admission requirements",
+	};
+}
+
 /** Vaste redenen op basis van de eigen antwoorden (ook als Gemini niet beschikbaar is). */
 export function reasonsFor(
 	model: Model,
@@ -308,9 +322,8 @@ export function reasonsFor(
 		.slice(0, 3)
 		.map((r) => r.text);
 	const required = model.programs[index].requiredLevel;
-	const nl = levelReason(progress.level, required, "nl");
-	const en = levelReason(progress.level, required, "en");
-	if (nl && en) reasons.push({ nl, en });
+	const level = levelReason(progress.level, required);
+	if (level) reasons.push(level);
 	if (!reasons.length)
 		reasons.push({
 			nl: "Algemene match met jouw profiel",

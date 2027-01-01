@@ -84,7 +84,7 @@ async function buildContext(raw: unknown, userId: string | null): Promise<string
 				`De bezoeker kijkt naar de pagina met open dagen.${list.length ? `\nKomende open dagen:\n${list.map(openHouseLine).join("\n")}` : ""}`,
 			);
 		} else if (path.startsWith("/quiz")) {
-			parts.push("De bezoeker zit op de pagina van de studiekeuzequiz van de site.");
+			parts.push("De bezoeker zit op de pagina van de Studi Quiz, de studiekeuzequiz van de site.");
 		} else if (path.startsWith("/program-compare")) {
 			parts.push("De bezoeker zit op de pagina om opleidingen te vergelijken.");
 		} else if (path.startsWith("/favorites")) {

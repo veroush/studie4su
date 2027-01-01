@@ -565,8 +565,8 @@ function RouteComponent() {
                 onChange={(e) => updateField('features', { enableQuiz: e.target.checked })}
               />
               <div className="settings-toggle-content">
-                <div className="settings-toggle-title">Enable Study Quiz</div>
-                <div className="settings-toggle-desc">Show the quiz that matches students with study clusters</div>
+                <div className="settings-toggle-title">Enable Studi Quiz</div>
+                <div className="settings-toggle-desc">Show the quiz that matches students with study programs</div>
               </div>
             </label>
 

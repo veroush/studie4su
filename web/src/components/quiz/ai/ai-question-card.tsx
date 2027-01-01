@@ -26,7 +26,6 @@ export function AiQuestionCard({ question, selectedId, onAnswer }: AiQuestionCar
       hint={t('aiQuiz.tapToAnswer')}
       options={question.options}
       lang={lang}
-      multiple={false}
       // The five answers form a scale, so they read best from top to bottom.
       singleColumn={question.options.length <= 5}
       selectedAnswer={question.options.find((o) => o.id === selectedId)?.text}

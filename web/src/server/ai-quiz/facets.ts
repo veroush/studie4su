@@ -1,5 +1,5 @@
 // web/src/server/ai-quiz/facets.ts
-// Vaste woordenlijst ("facetten") waarmee beide quizzen opleidingen en antwoorden beschrijven.
+// Vaste woordenlijst ("facetten") waarmee de Studi Quiz opleidingen en antwoorden beschrijven.
 // Een facet heeft zoekwoorden (stems) die in de naam of omschrijving van een opleiding uit de
 // database moeten voorkomen. De server rekent er zelf mee. Zo blijft de ranking voorspelbaar en
 // gebaseerd op echte database-rijen.
@@ -378,8 +378,6 @@ export const FACETS: Facet[] = [
 	},
 ];
 
-export const FACET_BY_ID = new Map(FACETS.map((f) => [f.id, f]));
-
 export type ProgramRow = {
 	id: string;
 	name: string;
@@ -425,7 +423,7 @@ export const LEVEL_LABELS: Record<"nl" | "en", Record<number, string>> = {
 	},
 };
 
-/** Niveau van een gekozen diploma-antwoord (tekst uit de quizvraag q_diplomas). */
+/** Niveau van een gekozen diploma-antwoord (tekst uit databasevraag q_diplomas). */
 export function diplomaLevel(text: string): number {
 	const t = text.toLowerCase();
 	if (/univers|master/.test(t)) return 5;

@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PROGRAMS } from "../../../prisma/catalogue";
 import {
-	eligibility,
-	emptyProfile,
-	matchPct,
-	type Profile,
-	rank,
-	reasonsFor,
-	selectResults,
-} from "./engine";
-import {
 	diplomaLevel,
 	indexPrograms,
 	type ProgramRow,
@@ -138,14 +129,6 @@ const FIXTURE = [
 	),
 ];
 const programs = indexPrograms(FIXTURE);
-const profile = (
-	c: Partial<Profile["c"]>,
-	fPos: Profile["fPos"],
-	level: number,
-): Profile => {
-	const p = emptyProfile();
-	return { ...p, c: { ...p.c, ...c }, fPos, level };
-};
 
 describe("facetten en niveaus", () => {
 	it("elke opleiding uit de fixture krijgt minstens één facet", () => {
@@ -153,7 +136,7 @@ describe("facetten en niveaus", () => {
 			expect(Object.keys(p.facets).length, p.name).toBeGreaterThan(0);
 	});
 	// Faalt dit na een nieuwe opleiding? Voeg dan een zoekwoord of facet toe in facets.ts,
-	// anders kunnen beide quizzen de opleiding niet van andere onderscheiden.
+	// anders kan de quiz de opleiding niet van andere onderscheiden.
 	it("elke opleiding uit de catalogus wordt herkend", () => {
 		const unknown = PROGRAMS.filter(
 			(p) => !Object.keys(programFacets(p)).length,
@@ -231,34 +214,5 @@ describe("facetten en niveaus", () => {
 			}),
 		).toBe(3);
 		expect(requiredLevelOf({ description: null, levelRequired: null })).toBe(0);
-	});
-});
-
-describe("profiel en score", () => {
-	it("straft opleidingen boven het niveau van de leerling, maar verbergt ze niet", () => {
-		expect(eligibility(3, 4)).toBeLessThan(0);
-		expect(eligibility(4, 4)).toBe(0);
-		expect(eligibility(0, 4)).toBe(0);
-		const vwo = profile({ BUS: 6 }, { business: 3, leadership: 3 }, 3);
-		const ranked = rank(vwo, programs);
-		expect(ranked.map((r) => r.program.id)).toContain("p_mba");
-		expect(ranked.findIndex((r) => r.program.id === "p_mba")).toBeGreaterThan(
-			ranked.findIndex((r) => r.program.id === "p_bk"),
-		);
-	});
-	it("matchPct blijft tussen 50 en 98", () => {
-		expect(matchPct(-1)).toBe(50);
-		expect(matchPct(100)).toBe(98);
-	});
-	it("geeft 3 tot 5 unieke resultaten met redenen", () => {
-		const care = profile({ MED: 5 }, { health: 3 }, 3);
-		const res = selectResults(rank(care, programs));
-		expect(res[0].program.cluster).toBe("MED");
-		expect(res.length).toBeGreaterThanOrEqual(3);
-		expect(res.length).toBeLessThanOrEqual(5);
-		expect(new Set(res.map((r) => r.program.id)).size).toBe(res.length);
-		for (const r of res)
-			expect(reasonsFor(r, care, "nl").length).toBeGreaterThan(0);
-		expect(reasonsFor(res[0], care, "en").join(" ")).toMatch(/health/);
 	});
 });

@@ -41,22 +41,6 @@ export interface AboutContent {
   team: TeamMember[]
 }
 
-interface QuizOption {
-  id: string
-  text: string
-  textEn: string | null
-}
-
-export interface QuizQuestionApi {
-  id: string
-  text: string
-  textEn: string | null
-  type: string
-  orderIndex: number
-  questionKey: string
-  options: QuizOption[]
-}
-
 const fetchSchools = createIsomorphicFn()
   .server(async () => {
     const { getSchoolsList } = await import('@/server/routes/schools')
@@ -100,16 +84,6 @@ export const aboutQuery = queryOptions({
     return res.json()
   },
   retry: false,
-  staleTime: FIVE_MINUTES,
-})
-
-export const quizQuestionsQuery = queryOptions({
-  queryKey: ['quiz-questions'],
-  queryFn: async (): Promise<QuizQuestionApi[]> => {
-    const res = await fetch('/api/quiz/questions')
-    if (!res.ok) throw new Error('Failed to fetch quiz questions')
-    return res.json()
-  },
   staleTime: FIVE_MINUTES,
 })
 

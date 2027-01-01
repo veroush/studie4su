@@ -48,7 +48,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       {
         name: 'description',
         content:
-          'Vergelijk scholen en opleidingen in Suriname, bekijk open dagen en doe de gratis studiekeuzequiz.',
+          'Vergelijk scholen en opleidingen in Suriname, bekijk open dagen en doe de gratis Studi Quiz.',
       },
       {
         name: 'theme-color',
