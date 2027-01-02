@@ -1,15 +1,20 @@
 interface SectionHeaderProps {
-  label: string
   heading: string
+  description?: string
+  /** The surface this sits on. */
+  variant?: 'dark' | 'light'
+  /** 'sm' for headings inside a page's text column. */
+  size?: 'sm' | 'lg'
 }
 
-export function SectionHeader({ label, heading }: SectionHeaderProps) {
+export function SectionHeader({ heading, description, variant = 'dark', size = 'lg' }: SectionHeaderProps) {
+  const dark = variant === 'dark'
   return (
     <div>
-      <span className="text-[11px] font-medium tracking-[2px] uppercase text-[#8aab96]">{label}</span>
-      <h2 className="font-display text-[clamp(1.6rem,4vw,2.4rem)] font-bold text-[#faf6ee] leading-tight mt-2.5">
-        {heading}
-      </h2>
+      <h2 className={`font-display font-bold ${size === 'lg' ? 'text-section' : 'text-2xl md:text-[1.75rem]'} ${dark ? 'text-cream' : 'text-ink'}`}>{heading}</h2>
+      {description && (
+        <p className={`mt-2 max-w-[44rem] leading-relaxed ${dark ? 'text-sage' : 'text-ink-muted'}`}>{description}</p>
+      )}
     </div>
   )
 }

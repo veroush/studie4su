@@ -1,19 +1,24 @@
-import { createFileRoute, useNavigate, useBlocker } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate, useBlocker, useRouter } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Navbar } from '@/components/layout/navbar'
-import { Footer } from '@/components/layout/footer'
+import { Button, buttonClass } from '@/components/common/button'
+import { EmptyState } from '@/components/common/empty-state'
 import { LoadingState } from '@/components/common/loading-state'
-import { ComparisonPageHeader } from '@/components/program-compare/comparison-page-header'
+import { PageHeader } from '@/components/common/page-header'
+import { PageShell } from '@/components/layout/page-shell'
 import { ComparisonTable } from '@/components/program-compare/comparison-table'
-import { MobileComparisonCards } from '@/components/program-compare/mobile-comparison-cards'
-import { NoProgramsEmptyState } from '@/components/program-compare/no-programs-empty-state'
+import { EmptySlotCard } from '@/components/program-compare/empty-slot-card'
+import { LeaveConfirmModal } from '@/components/program-compare/leave-confirm-modal'
 import { OneProgramPrompt } from '@/components/program-compare/one-program-prompt'
 import { ReplaceBanner } from '@/components/program-compare/replace-banner'
-import { LeaveConfirmModal } from '@/components/program-compare/leave-confirm-modal'
-import { EmptySlotCard } from '@/components/program-compare/empty-slot-card'
+import type { CompareProgram } from '@/components/program-compare/types'
+import { usePageTitle } from '@/hooks/use-page-title'
+import { type Language, useLanguage } from '@/lib/i18n/language-context'
+import { pageHead } from '@/lib/page-head'
+import { detailStaleTime } from '@/lib/queries'
 
 export const Route = createFileRoute('/program-compare/')({
+  head: () => pageHead('Opleidingen vergelijken', 'Zet tot drie opleidingen in Suriname naast elkaar: duur, collegegeld, toelating en beroepen.'),
   component: ProgramComparePage,
   validateSearch: (search: Record<string, unknown>): { ids?: string; replace?: string } => ({
     ids: typeof search.ids === 'string' ? search.ids : undefined,
@@ -30,23 +35,14 @@ interface ProgramApi {
   levelRequired: string | null
   tuitionCost: string | null
   careers: string | null
+  careersEn: string | null
   school: { id: string; name: string; shortName: string | null } | null
-}
-
-interface CompareProgram {
-  id: string
-  name: string
-  school: string
-  duration?: string | null
-  levelRequired?: string | null
-  tuitionCost?: string | null
-  careers?: string | null
 }
 
 const MAX_SLOTS = 3
 const STORAGE_KEY = 'program_compare'
 
-function toCompareProgram(p: ProgramApi): CompareProgram {
+function toCompareProgram(p: ProgramApi, lang: Language): CompareProgram {
   return {
     id: p.id,
     name: p.name,
@@ -54,7 +50,7 @@ function toCompareProgram(p: ProgramApi): CompareProgram {
     duration: p.duration,
     levelRequired: p.levelRequired,
     tuitionCost: p.tuitionCost,
-    careers: p.careers,
+    careers: lang === 'en' ? p.careersEn || p.careers : p.careers,
   }
 }
 
@@ -74,7 +70,10 @@ function writeStoredIds(ids: string[]) {
 
 function ProgramComparePage() {
   const { ids: idsParam, replace: replaceParam } = Route.useSearch()
+  const { lang, t } = useLanguage()
+  usePageTitle(`${t('compare.titlePrefix')} ${t('compare.titleHighlight')}`)
   const navigate = useNavigate({ from: Route.fullPath })
+  const router = useRouter()
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null)
   const loggedSetRef = useRef<string | null>(null)
   const bypassBlockRef = useRef(false)
@@ -106,13 +105,16 @@ function ProgramComparePage() {
   // shared LeaveConfirmModal instead of navigating immediately.
   const displayCount = isReplacing ? urlIds.length - 1 : urlIds.length
   useBlocker({
-    shouldBlockFn: ({ next }) => {
+    shouldBlockFn: ({ current, next }) => {
+      // Removing or replacing a program only changes ?ids=, that is not leaving.
+      if (next.pathname === current.pathname) return false
       if (bypassBlockRef.current) {
         bypassBlockRef.current = false
         return false
       }
       if (displayCount < 2) return false
-      setLeaveTarget(next.fullPath)
+      const search = new URLSearchParams(next.search as Record<string, string>).toString()
+      setLeaveTarget(next.pathname + (search && `?${search}`))
       return true
     },
     enableBeforeUnload: false,
@@ -123,6 +125,7 @@ function ProgramComparePage() {
   const results = useQueries({
     queries: fetchIds.map((id) => ({
       queryKey: ['program', id],
+      staleTime: detailStaleTime,
       queryFn: async (): Promise<ProgramApi> => {
         const res = await fetch(`/api/programs/${id}`)
         if (!res.ok) throw new Error(`Failed to fetch program ${id}`)
@@ -141,7 +144,7 @@ function ProgramComparePage() {
   const existingPrograms = existingIds.map((id) => loadedById.get(id)).filter((p): p is ProgramApi => Boolean(p))
   const pendingProgram = isReplacing && replaceId ? loadedById.get(replaceId) ?? null : null
 
-  const comparePrograms: CompareProgram[] = existingPrograms.map(toCompareProgram)
+  const comparePrograms: CompareProgram[] = existingPrograms.map((p) => toCompareProgram(p, lang))
 
   useEffect(() => {
     if (comparePrograms.length < 2) return
@@ -188,80 +191,88 @@ function ProgramComparePage() {
     updateIds(existingIds.filter((existingId) => existingId !== id))
   }
 
-  function handleLeaveConfirm() {
-    writeStoredIds([])
-    if (leaveTarget) window.location.href = leaveTarget
-  }
-
-  function handleLeaveCancel() {
-    if (leaveTarget) window.location.href = leaveTarget
+  function leave() {
+    if (!leaveTarget) return
+    bypassBlockRef.current = true
+    router.history.push(leaveTarget)
     setLeaveTarget(null)
   }
 
+  function handleLeaveConfirm() {
+    writeStoredIds([])
+    leave()
+  }
+
   return (
-    <div>
-      <Navbar />
+    <PageShell>
+      <PageHeader
+        title={t('compare.titlePrefix')}
+        highlight={t('compare.titleHighlight')}
+        subtitle={t('compare.subtitle')}
+        illustration={
+          <>
+            <img src="/img/school_compare_face1.png" alt="" className="h-28 w-auto" />
+            <img src="/img/school_compare_face2.png" alt="" className="h-28 w-auto" />
+          </>
+        }
+      />
 
-      <section className="py-16 bg-gradient-to-br from-green-50 via-white to-green-50/40">
-        <div className="max-w-[1100px] mx-auto px-6">
-            <ComparisonPageHeader />
+      <div className="container-page py-10 md:py-14">
+        {urlIds.length === 0 && (
+          <EmptyState
+            variant="light"
+            title={t('compare.emptyTitle')}
+            description={t('compare.emptyDesc')}
+            action={
+              <Link to="/schools" className={buttonClass({ variant: 'green' })}>
+                {t('compare.browse')}
+              </Link>
+            }
+          />
+        )}
 
-          {urlIds.length === 0 && <NoProgramsEmptyState />}
+        {urlIds.length > 0 && isLoading && <LoadingState variant="light" message={t('compare.loading')} />}
 
-          {urlIds.length > 0 && isLoading && <LoadingState message="Opleidingen laden..." />}
+        {urlIds.length > 0 && !isLoading && !pendingProgram && comparePrograms.length === 0 && (
+          <EmptyState variant="light" scene="unplugged" title={t('compare.loadError')} description={t('common.tryAgainLater')} />
+        )}
 
-          {isReplacing && pendingProgram && (
-            <ReplaceBanner onCancel={handleCancelReplace} />
-          )}
+        {isReplacing && pendingProgram && (
+          <ReplaceBanner programName={pendingProgram.name} onCancel={handleCancelReplace} />
+        )}
 
-          {!isLoading && comparePrograms.length === 1 && (
-            <OneProgramPrompt program={{ name: comparePrograms[0].name, school: comparePrograms[0].school }} />
-          )}
+        {!isLoading && comparePrograms.length === 1 && (
+          <OneProgramPrompt program={comparePrograms[0]} onRemove={handleReset} onAdd={handleAddSlot} />
+        )}
 
-          {!isLoading && comparePrograms.length >= 2 && (
-            <>
-              <div className="hidden md:flex md:items-stretch md:gap-6">
-                <div className="flex-1 overflow-x-auto rounded-2xl bg-white shadow-lg">
-                  <ComparisonTable
-                    programs={comparePrograms}
-                    onRemove={handleRemoveOrSwap}
-                  />
+        {!isLoading && comparePrograms.length >= 2 && (
+          <>
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
+              <div className="min-w-0 flex-1">
+                <ComparisonTable programs={comparePrograms} onRemove={handleRemoveOrSwap} replacing={isReplacing} />
+              </div>
+              {comparePrograms.length < MAX_SLOTS && (
+                <div className="flex lg:w-64 lg:shrink-0">
+                  <EmptySlotCard title={t('compare.addAnother')} onClick={handleAddSlot} />
                 </div>
-                {comparePrograms.length < MAX_SLOTS && (
-                  <div className="w-72 shrink-0">
-                    <EmptySlotCard onClick={handleAddSlot} />
-                  </div>
-                )}
-              </div>
+              )}
+            </div>
 
-              <div className="md:hidden flex flex-col gap-6">
-                <MobileComparisonCards programs={comparePrograms} onRemove={handleRemoveOrSwap} />
-                {comparePrograms.length < MAX_SLOTS && (
-                  <EmptySlotCard onClick={handleAddSlot} />
-                )}
-              </div>
-
-              <div className="text-center mt-8">
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="rounded-lg border-2 border-gray-200 bg-white px-6 py-2.5 text-sm font-medium text-gray-500 hover:border-[#15803d]/40 hover:text-[#15803d] transition-colors"
-                >
-                  Vergelijking wissen
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-
-      <Footer />
+            <div className="mt-8 text-center">
+              <Button variant="quiet" onClick={handleReset}>
+                {t('compare.clear')}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
 
       <LeaveConfirmModal
         open={leaveTarget !== null}
         onConfirm={handleLeaveConfirm}
-        onCancel={handleLeaveCancel}
+        onCancel={leave}
+        onDismiss={() => setLeaveTarget(null)}
       />
-    </div>
+    </PageShell>
   )
 }

@@ -1,6 +1,8 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { AiScrapeBar } from '@/components/admin/ai-scrape-bar'
+import { refreshPublicData } from '@/lib/queries'
 import '@/styles/admin-schools.css'
 
 export const Route = createFileRoute('/admin/schools')({
@@ -77,6 +79,7 @@ function SortIcon() {
 }
 
 function RouteComponent() {
+  const queryClient = useQueryClient()
   const [schools, setSchools] = useState<School[] | null>(null)
   const [loadError, setLoadError] = useState(false)
 
@@ -248,6 +251,7 @@ function RouteComponent() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Save failed')
+      refreshPublicData(queryClient, 'catalogue')
 
       if (editingId) {
         setSchools((prev) => (prev ?? []).map((s) => (s.id === editingId ? { ...s, ...data } : s)))
@@ -272,6 +276,7 @@ function RouteComponent() {
       const res = await fetch(`/api/admin/schools/${deleteTarget.id}`, { method: 'DELETE' })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Delete failed')
+      refreshPublicData(queryClient, 'catalogue')
       setSchools((prev) => (prev ?? []).filter((s) => s.id !== deleteTarget.id))
       showToast('School deleted successfully', 'success')
       setDeleteTarget(null)

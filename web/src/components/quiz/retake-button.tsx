@@ -1,3 +1,5 @@
+import { RotateCcw } from 'lucide-react'
+import { Button } from '@/components/common/button'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 interface RetakeButtonProps {
@@ -7,14 +9,11 @@ interface RetakeButtonProps {
 export function RetakeButton({ onRetake }: RetakeButtonProps) {
   const { t } = useLanguage()
   return (
-    <div className="text-center mt-10">
-      <button
-        type="button"
-        onClick={onRetake}
-        className="rounded-lg border-2 border-[#16a34a] bg-white px-6 py-2.5 text-base font-semibold text-[#15803d] transition-colors hover:bg-[#f0fdf4]"
-      >
+    <div className="mt-12 text-center">
+      <Button variant="outline" size="lg" onClick={onRetake}>
+        <RotateCcw size={18} aria-hidden="true" />
         {t('quiz.retake')}
-      </button>
+      </Button>
     </div>
   )
 }

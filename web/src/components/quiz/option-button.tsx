@@ -10,33 +10,19 @@ export function OptionButton({ label, selected, onClick }: OptionButtonProps) {
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`w-full text-left flex items-center gap-2.5 rounded-xl border-2 px-3.5 py-2.5 transition-colors ${
-        selected
-          ? 'border-[#16a34a] bg-[#f0fdf4]'
-          : 'border-[#e5e7eb] bg-white hover:border-[#86efac] hover:bg-[#f9fafb]'
+      className={`flex min-h-13 w-full items-center gap-3 rounded-xl border-2 px-4 py-2.5 text-left font-medium text-ink transition-colors duration-150 ${
+        selected ? 'border-green bg-green-tint' : 'border-cream-line bg-white hover:border-green/45'
       }`}
     >
       <span
-        className={`flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-          selected ? 'border-[#16a34a] bg-[#16a34a]' : 'border-[#d1d5db]'
+        aria-hidden="true"
+        className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 ${
+          selected ? 'border-green bg-green' : 'border-ink-muted/45'
         }`}
       >
-        {selected && (
-          <svg
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="white"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        )}
+        {selected && <span className="h-2.5 w-2.5 rounded-full bg-white" />}
       </span>
-      <span className="text-sm text-[#111827]">{label}</span>
+      {label}
     </button>
   )
 }

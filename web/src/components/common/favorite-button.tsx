@@ -1,16 +1,20 @@
-﻿import { useState } from "react"
+import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { Heart } from "lucide-react"
+import { showToast } from "@/components/common/toast"
+import { type FavoriteType, useFavoriteIds } from "@/hooks/use-favorite-ids"
 import { useLanguage } from "@/lib/i18n/language-context"
 
-type FavoriteType = "school" | "program" | "openhouse"
-type FavoriteButtonVariant = "light" | "overlay" | "inline"
+// "overlay" sits on a photo, "inline" sits next to other buttons.
+type FavoriteButtonVariant = "overlay" | "inline"
 
 interface FavoriteButtonProps {
   type: FavoriteType
   itemId: string
-  initialFavorited?: boolean
   onToggle?: (favorited: boolean) => void
   variant?: FavoriteButtonVariant
+  className?: string
 }
 
 const ENDPOINT: Record<FavoriteType, string> = {
@@ -28,82 +32,81 @@ const BODY_KEY: Record<FavoriteType, string> = {
 export function FavoriteButton({
   type,
   itemId,
-  initialFavorited = false,
   onToggle,
-  variant = "light",
+  variant = "overlay",
+  className = "",
 }: FavoriteButtonProps) {
-  const [favorited, setFavorited] = useState(initialFavorited)
+  const { isFavorited, setFavorited } = useFavoriteIds()
+  const favorited = isFavorited(type, itemId)
   const [pending, setPending] = useState(false)
   const { t } = useLanguage()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const href = useRouterState({ select: (s) => s.location.href })
 
   async function handleClick() {
     if (pending) return
     setPending(true)
     const next = !favorited
-    setFavorited(next)
+    setFavorited(type, itemId, next)
 
     try {
-      if (next) {
-        const res = await fetch(ENDPOINT[type], {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ [BODY_KEY[type]]: itemId }),
-        })
-        if (res.ok) {
-          fetch("/api/track/pageview", {
+      const res = next
+        ? await fetch(ENDPOINT[type], {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ type: "favorite" }),
-          }).catch(() => {})
-        }
-      } else {
-        await fetch(`${ENDPOINT[type]}/${itemId}`, { method: "DELETE" })
+            body: JSON.stringify({ [BODY_KEY[type]]: itemId }),
+          })
+        : await fetch(`${ENDPOINT[type]}/${itemId}`, { method: "DELETE" })
+
+      if (res.status === 401) {
+        setFavorited(type, itemId, favorited)
+        navigate({ to: "/login", search: { redirect: href } })
+        return
       }
+      if (!res.ok) throw new Error("Failed to update favorite")
+
+      if (next) {
+        fetch("/api/track/pageview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "favorite" }),
+        }).catch(() => {})
+      }
+      queryClient.invalidateQueries({ queryKey: ["favorites", "me"] })
+      showToast({
+        message: t(next ? "favorites.added" : "favorites.removed"),
+        linkTo: next ? "/favorites" : undefined,
+        linkLabel: t("favorites.viewAll"),
+      })
       onToggle?.(next)
     } catch {
-      setFavorited(!next)
+      setFavorited(type, itemId, favorited)
+      showToast({ message: t("favorites.updateFailed") })
     } finally {
       setPending(false)
     }
   }
 
-  const variantClasses =
+  const look =
     variant === "overlay"
-      ? `absolute top-4 right-4 z-10 w-10 h-10 rounded-full backdrop-blur-sm transition-colors ${
-          favorited ? "bg-[#ef4444]" : "bg-white/20 hover:bg-white/35"
-        }`
-      : variant === "inline"
-        ? `w-9 h-9 rounded-full border transition-colors ${
-            favorited
-              ? "bg-[#ef4444] border-[#ef4444]"
-              : "bg-white border-[#e5e7eb] hover:bg-[#f3f4f6]"
-          }`
-        : "absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm shadow-lg hover:bg-white hover:scale-110 z-10"
-
-  const iconClass =
-    variant === "overlay"
-      ? "text-white"
-      : variant === "inline"
-        ? favorited
-          ? "text-white"
-          : "text-[#4b5563]"
-        : favorited
-          ? "text-[#dc2626]"
-          : "text-[#4b5563]"
+      ? "bg-white shadow-rest hover:shadow-lift"
+      : "border border-cream-line bg-white hover:border-green/40"
 
   return (
     <button
       type="button"
       onClick={handleClick}
       aria-pressed={favorited}
-      aria-label={favorited ? t('favorites.removeFromFavorites') : t('favorites.addToFavorites')}
+      aria-label={favorited ? t("favorites.removeFromFavorites") : t("favorites.addToFavorites")}
       disabled={pending}
-      className={`flex items-center justify-center transition-transform disabled:opacity-70 ${variantClasses}`}
+      className={`flex h-11 w-11 flex-shrink-0 cursor-pointer items-center justify-center rounded-full transition-[box-shadow,border-color] duration-150 ${look} ${className}`}
     >
       <Heart
-        size={variant === "inline" ? 16 : 18}
-        className={iconClass}
+        size={19}
+        className={`transition-[color,transform] duration-250 ${favorited ? "scale-110 text-danger" : "text-ink-muted"}`}
         fill={favorited ? "currentColor" : "none"}
+        aria-hidden="true"
       />
     </button>
   )

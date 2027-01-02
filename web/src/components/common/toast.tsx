@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from '@tanstack/react-router'
 
 interface ToastProps {
@@ -6,57 +7,69 @@ interface ToastProps {
   visible: boolean
   onDismiss: () => void
   durationMs?: number
-  variant?: 'default' | 'favorite'
   linkTo?: string
   linkLabel?: string
 }
 
-export function Toast({
-  message,
-  visible,
-  onDismiss,
-  durationMs = 3000,
-  variant = 'default',
-  linkTo,
-  linkLabel,
-}: ToastProps) {
+export function Toast({ message, visible, onDismiss, durationMs = 3500, linkTo, linkLabel }: ToastProps) {
+  // Callers pass a new function every render; a ref keeps that from restarting the timer.
+  const dismiss = useRef(onDismiss)
+  dismiss.current = onDismiss
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new message restarts the timer
   useEffect(() => {
     if (!visible) return
-    const timer = setTimeout(onDismiss, durationMs)
+    const timer = setTimeout(() => dismiss.current(), durationMs)
     return () => clearTimeout(timer)
-  }, [visible, durationMs, onDismiss])
+  }, [visible, message, durationMs])
 
-  if (variant === 'favorite') {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className={`fixed bottom-6 right-6 z-[9999] flex items-center gap-2 whitespace-nowrap rounded-xl bg-[#1a1a2e] px-5 py-3 text-[0.9rem] font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] transition-all duration-[250ms] max-w-[calc(100vw-3rem)] ${
-          visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
-        }`}
-      >
-        <span>{message}</span>
-        {linkTo && (
-          <Link
-            to={linkTo}
-            className="border-b border-[rgba(74,222,128,0.35)] font-semibold text-[#4ade80] no-underline transition-colors duration-150 hover:border-[#4ade80]"
-          >
-            {linkLabel ?? 'Bekijk favorieten →'}
-          </Link>
-        )}
-      </div>
-    )
-  }
+  if (typeof document === 'undefined' || !message) return null
 
-  return (
+  // Rendered in <body>, because "fixed" sticks to any parent that has a transform.
+  // On phones it sits above Studi's button instead of on top of it.
+  return createPortal(
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-7 left-1/2 z-[10000] -translate-x-1/2 rounded-full border border-[rgba(232,184,75,0.3)] bg-[#1a4a32] px-6 py-3 text-sm font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] whitespace-nowrap transition-all duration-300 ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5 pointer-events-none'
+      data-studi-ignore=""
+      className={`fixed bottom-24 left-1/2 z-[10000] flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl border border-gold/40 bg-forest px-5 py-3 text-sm font-medium text-cream shadow-overlay transition-[opacity,translate] duration-250 [--focus:var(--color-gold)] md:bottom-8 ${
+        visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
       }`}
     >
-      {message}
-    </div>
+      <span>{message}</span>
+      {linkTo && visible && (
+        <Link to={linkTo} onClick={onDismiss} className="font-semibold text-gold underline-offset-4 hover:underline">
+          {linkLabel}
+        </Link>
+      )}
+    </div>,
+    document.body,
   )
+}
+
+interface ToastMessage {
+  message: string
+  linkTo?: string
+  linkLabel?: string
+}
+
+let notify: ((toast: ToastMessage) => void) | null = null
+
+/** Shows a message in the site-wide toast. It survives even if the caller disappears. */
+export function showToast(toast: ToastMessage) {
+  notify?.(toast)
+}
+
+/** Mounted once in __root.tsx. */
+export function ToastHost() {
+  const [toast, setToast] = useState<ToastMessage & { visible: boolean }>({ message: '', visible: false })
+
+  useEffect(() => {
+    notify = (next) => setToast({ ...next, visible: true })
+    return () => {
+      notify = null
+    }
+  }, [])
+
+  return <Toast {...toast} onDismiss={() => setToast((current) => ({ ...current, visible: false }))} />
 }

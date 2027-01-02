@@ -97,11 +97,11 @@ async function main() {
   }
 
 // ── Quiz Questions & Answer Options ─────────────────────────
-  // Added: seed hardcoded quiz questions into DB so they can be
-  // managed from the admin panel. Uses stable string IDs so
+  // Questions of the former traditional quiz. The Studi Quiz only uses the
+  // options of q_diplomas, for its first question. Uses stable string IDs so
   // re-running the seed is always safe (upsert).
   // textEn = English translation, text = Dutch (NL) default.
-  // weights = cluster scoring map used by /api/quiz/recommend.
+  // weights = cluster scoring map of the former quiz, no longer used.
 
   const questions = [
     {

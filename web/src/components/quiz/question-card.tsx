@@ -1,42 +1,60 @@
+import { useEffect, useRef } from 'react'
 import { OptionButton } from './option-button'
-import { useLanguage } from '@/lib/i18n/language-context'
 import type { Language } from '@/lib/i18n/language-context'
 
 interface QuizOption {
   id: string
   text: string
-  textEn: string | null
+  textEn: string
 }
 
 interface QuestionCardProps {
   question: string
   options: QuizOption[]
   lang: Language
-  multiple: boolean
-  selectedAnswer: string | string[] | undefined
+  selectedAnswer: string | undefined
   onToggle: (optionText: string) => void
+  /** Under the question: how to answer. */
+  hint: string
+  /** Options below each other, also on wide screens. */
+  singleColumn?: boolean
 }
 
-export function QuestionCard({ question, options, lang, multiple, selectedAnswer, onToggle }: QuestionCardProps) {
-  const { t } = useLanguage()
+export function QuestionCard({
+  question,
+  options,
+  lang,
+  selectedAnswer,
+  onToggle,
+  hint,
+  singleColumn = false,
+}: QuestionCardProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const shownQuestion = useRef(question)
+
+  // A new question starts at its heading, also for screen readers and after scrolling down.
+  useEffect(() => {
+    if (shownQuestion.current === question) return
+    shownQuestion.current = question
+    const heading = headingRef.current
+    if (!heading) return
+    heading.focus({ preventScroll: true })
+    if (heading.getBoundingClientRect().top < 90) window.scrollTo({ top: 0 })
+  }, [question])
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl px-6 py-6 md:px-8 md:py-7 mb-4">
-      <h2 className="text-xl md:text-2xl font-semibold text-[#111827] mb-1.5 leading-snug">
+    <div className="rounded-2xl border border-cream-line bg-white p-5 shadow-lift md:p-9">
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl font-bold outline-none md:text-[1.75rem]">
         {question}
       </h2>
-      <p className="text-sm text-[#6b7280] mb-4">
-        {multiple ? t('quiz.selectMultiple') : t('quiz.selectOne')}
-      </p>
+      <p className="mb-5 mt-1.5 text-ink-muted">{hint}</p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className={`grid gap-2.5 ${singleColumn ? '' : 'sm:grid-cols-2'}`}>
         {options.map((option) => {
           // Answers are stored/matched by the Dutch text (option.text) regardless of
           // display language, so selection state and onToggle always use option.text —
           // only the displayed label switches to textEn when available.
-          const selected = multiple
-            ? Array.isArray(selectedAnswer) && selectedAnswer.includes(option.text)
-            : selectedAnswer === option.text
+          const selected = selectedAnswer === option.text
           const label = lang === 'en' && option.textEn ? option.textEn : option.text
           return (
             <OptionButton

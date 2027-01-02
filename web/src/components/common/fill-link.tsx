@@ -12,8 +12,6 @@ type FillLinkProps = {
   activeTextClassName?: string
   /** Color of the circle that grows out from the middle of the text. */
   fillColor?: string
-  /** How much the label grows while filled. */
-  textScale?: number
 }
 
 export function FillLink({
@@ -22,7 +20,6 @@ export function FillLink({
   className = '',
   activeTextClassName = '',
   fillColor,
-  textScale = 1.08,
 }: FillLinkProps) {
   const [state, setState] = useState<FillState>('idle')
   const isIn = state === 'in'
@@ -33,9 +30,7 @@ export function FillLink({
       data-fill={state}
       onMouseEnter={() => setState('in')}
       onMouseLeave={() => setState('out')}
-      onFocus={() => setState('in')}
-      onBlur={() => setState('out')}
-      className={`nav-cell relative inline-flex items-center overflow-hidden transition-[transform,box-shadow,border-color,color] duration-700 motion-reduce:transition-none ${className} ${
+      className={`nav-cell relative inline-flex items-center overflow-hidden transition-[box-shadow,border-color,color] duration-200 ${className} ${
         isIn ? activeTextClassName : ''
       }`}
     >
@@ -48,8 +43,7 @@ export function FillLink({
         }}
       />
       <span
-        className="relative z-10 inline-block transition-transform duration-700 ease-out motion-reduce:transition-none"
-        style={{ transform: isIn ? `scale(${textScale})` : 'scale(1)' }}
+        className="relative z-10 inline-flex items-center gap-2"
       >
         {children}
       </span>

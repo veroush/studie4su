@@ -1,48 +1,38 @@
 import { QuestionCard } from '@/components/quiz/question-card'
-import type { Language } from '@/lib/i18n/language-context'
+import { useLanguage } from '@/lib/i18n/language-context'
 
+// Every text comes in both languages, so switching language works halfway through the quiz.
 export interface AiQuestion {
   id: string
   text: string
-  type: 'single' | 'multiple'
-  options: { id: string; text: string }[]
+  textEn: string
+  type: 'single'
+  options: { id: string; text: string; textEn: string }[]
 }
-
-// De "weet ik niet"-optie die de server altijd toevoegt.
-export const IDK_OPTION_ID = 'o0'
 
 interface AiQuestionCardProps {
   question: AiQuestion
-  lang: Language
-  selectedIds: string[]
-  onChange: (ids: string[]) => void
+  /** The option that was just tapped, while the next question loads. */
+  selectedId: string | null
+  onAnswer: (optionId: string) => void
 }
 
-// Dunne laag om de bestaande QuestionCard: die werkt met optieteksten, de AI-quiz met optie-id's.
-export function AiQuestionCard({ question, lang, selectedIds, onChange }: AiQuestionCardProps) {
-  const multiple = question.type === 'multiple'
-  const options = question.options.map((o) => ({ id: o.id, text: o.text, textEn: null }))
-  const textOf = (id: string) => question.options.find((o) => o.id === id)?.text ?? ''
-  const selected = multiple ? selectedIds.map(textOf) : textOf(selectedIds[0] ?? '') || undefined
-
-  function toggle(optionText: string) {
-    const id = question.options.find((o) => o.text === optionText)?.id
-    if (!id) return
-    if (!multiple) return onChange([id])
-    if (selectedIds.includes(id)) return onChange(selectedIds.filter((x) => x !== id))
-    // "Weet ik niet" sluit de andere keuzes uit, en andersom.
-    if (id === IDK_OPTION_ID) return onChange([id])
-    onChange([...selectedIds.filter((x) => x !== IDK_OPTION_ID), id])
-  }
-
+/** One tap answers the question; there is no separate "next" step. */
+export function AiQuestionCard({ question, selectedId, onAnswer }: AiQuestionCardProps) {
+  const { lang, t } = useLanguage()
   return (
     <QuestionCard
-      question={question.text}
-      options={options}
+      question={lang === 'en' ? question.textEn : question.text}
+      hint={t('aiQuiz.tapToAnswer')}
+      options={question.options}
       lang={lang}
-      multiple={multiple}
-      selectedAnswer={selected}
-      onToggle={toggle}
+      // The five answers form a scale, so they read best from top to bottom.
+      singleColumn={question.options.length <= 5}
+      selectedAnswer={question.options.find((o) => o.id === selectedId)?.text}
+      onToggle={(text) => {
+        const option = question.options.find((o) => o.text === text)
+        if (option) onAnswer(option.id)
+      }}
     />
   )
 }

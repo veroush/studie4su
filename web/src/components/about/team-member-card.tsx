@@ -11,26 +11,31 @@ interface TeamMemberCardProps {
   }
 }
 
+// The database stores the names of the original drawings; these have a much lighter version.
+const LIGHT_VERSIONS = new Set(['Valentino.svg', 'Veroushka.svg', 'Raksha.svg', 'Amerie.svg'])
+
 export function TeamMemberCard({ member }: TeamMemberCardProps) {
   const { lang } = useLanguage()
+  const image = LIGHT_VERSIONS.has(member.image) ? member.image.replace('.svg', '.webp') : member.image
   const role = (lang === 'en' && member.roleEn) || member.role
   const bio = (lang === 'en' && member.bioEn) || member.bio
   const alt = lang === 'en' ? `Illustration of ${member.name}` : `Illustratie van ${member.name}`
 
   return (
-    <article className="grid grid-cols-1 md:grid-cols-[minmax(210px,300px)_1fr] gap-8 items-center mb-8 p-6 rounded-[22px] border border-white/[0.08] bg-white/[0.03]">
-      <div className="bg-white border border-black/[0.08] rounded-[24px] p-5 shadow-[0_18px_42px_rgba(0,0,0,0.28)]">
+    <article className="rounded-2xl border border-cream-line bg-white p-6 md:p-8">
+      <div className="flex items-center gap-5 md:gap-7">
         <img
-          src={`/img/${member.image}`}
+          src={`/img/${image}`}
           alt={alt}
-          className="w-full h-auto block rounded-[14px]"
+          loading="lazy"
+          className="h-28 w-28 flex-shrink-0 rounded-xl bg-cream object-contain p-2 sm:h-40 sm:w-40 sm:p-3"
         />
+        <div className="min-w-0">
+          <h3 className="font-display text-2xl font-bold leading-tight md:text-[1.75rem]">{member.name}</h3>
+          <p className="mt-2 text-sm font-semibold leading-relaxed text-gold-ink md:text-base">{role}</p>
+        </div>
       </div>
-      <div>
-        <h3 className="font-display text-[clamp(1.25rem,2.5vw,1.9rem)] mb-1">{member.name}</h3>
-        <p className="text-[#e8b84b] font-semibold mb-3.5">{role}</p>
-        <p className="text-[#dbe7df] leading-[1.75]">{bio}</p>
-      </div>
+      <p className="mt-6 leading-relaxed text-ink-muted">{bio}</p>
     </article>
   )
 }

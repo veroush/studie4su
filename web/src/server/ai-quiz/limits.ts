@@ -5,8 +5,10 @@
 
 export const LIMITS = {
 	startsPerDay: 5, // nieuwe AI-quizzen per gebruiker per 24 uur
-	geminiPerDay: 80, // Gemini-aanroepen per gebruiker per 24 uur (daarna vaste vragen)
-	ipPerWindow: 60, // verzoeken per IP-adres per 10 minuten
+	geminiPerDay: 40, // Gemini-aanroepen per gebruiker per 24 uur (daarna vaste redenen)
+	// Verzoeken per IP-adres per 10 minuten. Eén quiz is ongeveer 20 verzoeken en een hele klas deelt
+	// vaak één IP-adres, dus ruim genoeg voor zo'n 30 leerlingen tegelijk.
+	ipPerWindow: 600,
 };
 const DAY = 24 * 60 * 60 * 1000;
 const TEN_MIN = 10 * 60 * 1000;

@@ -1,7 +1,25 @@
 // web/src/components/ai/chat-widget.tsx
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
+import { Studi } from '@/components/common/studi'
 import { useLanguage } from '@/lib/i18n/language-context'
+import { StudiBubble } from './studi-bubble'
+import { GROW_MS, StudiFigure } from './studi-figure'
+import { createMovePicker, type Move } from './studi-moves'
+import {
+  BTN,
+  chooseSide,
+  clampPos,
+  DEFAULT_SIZE,
+  defaultPos,
+  fitsBeside,
+  MIN_H,
+  MIN_W,
+  placeOpen,
+  type Pos,
+  type Side,
+  type Size,
+} from './studi-placement'
 
 type Lang = 'nl' | 'en'
 // content = het origineel (in taal `lang`), tr = vertalingen die al opgehaald zijn
@@ -13,19 +31,14 @@ type Msg = {
   tr?: Partial<Record<Lang, string>>
   sources?: string[] // websites die Studi voor dit antwoord heeft gelezen
 }
-type Pos = { x: number; y: number }
-type Side = 'above' | 'below'
-type Size = { w: number; h: number }
 
-const BTN = 64 // knopgrootte (px)
-const GAP = 12 // ruimte tussen knop en venster
-const MARGIN = 8 // minimale afstand tot de rand van het scherm
-const MIN_H = 240 // kleinste hoogte waarmee het venster nog prettig te gebruiken is
-const DEFAULT_SIZE: Size = { w: 352, h: 512 }
-const MIN_W = 280 // smalste venster bij zelf vergroten/verkleinen
 const TYPE_MS = 40 // tijd tussen twee woorden bij het uittypen van een antwoord
 const FLIP_MS = 320 // duur van het omklappen
-const SLACK = 24 // extra ruimte die de andere kant moet hebben, tegen heen-en-weer klappen
+const OPEN_Z = 150 // een open chat ligt boven de navigatiebalk (100), onder pop-ups (600)
+const MOVE_MS = 1200 // zo lang duurt een stickman-animatie minstens, ook bij een snel antwoord
+const WAVE_MS = 1800 // zwaaien na het openen, juichen of schouders ophalen na een antwoord
+const INTRO_MS = 1500 // na zoveel tijd stelt Studi zich voor
+const INTRO_KEY = 'studie4su-studi-intro' // voorgesteld? dan dit bezoek niet nog een keer
 const OLD_POS_KEY = 'studie4su-chat-pos' // oude versies sloegen de plek op; die ruimen we op
 
 const copy = {
@@ -57,7 +70,12 @@ const copy = {
     translateError: 'Vertalen lukte niet. Wissel nog eens van taal om het opnieuw te proberen.',
     disclaimer: 'AI kan fouten maken. Check belangrijke info bij de school. Deel geen persoonlijke gegevens.',
     resizeHint: 'Sleep om de grootte aan te passen',
-    buttonHint: 'Sleep om te verplaatsen · dubbelklik om terug te zetten',
+    openChat: 'Open de chat met Studi',
+    closeChat: 'Sluit de chat met Studi',
+    bubbleTitle: 'Hoi, ik ben Studi, je persoonlijke studiemaatje!',
+    bubbleText: 'Vraag me alles over deze website: opleidingen, scholen, open dagen. Ik weet het allemaal!',
+    bubbleAsk: 'Stel een vraag',
+    bubbleClose: 'Sluiten',
     source: 'Bron',
     hintMove: 'Sleep om te verplaatsen',
     hintReset: 'Dubbelklik om terug te zetten',
@@ -92,7 +110,12 @@ const copy = {
     translateError: "Couldn't translate. Switch language again to retry.",
     disclaimer: 'AI can make mistakes. Check important info with the school. Do not share personal details.',
     resizeHint: 'Drag to resize',
-    buttonHint: 'Drag to move · double-click to reset',
+    openChat: 'Open the chat with Studi',
+    closeChat: 'Close the chat with Studi',
+    bubbleTitle: "Hi, I'm Studi, your personal study buddy!",
+    bubbleText: 'Ask me anything about this website: programs, schools, open days. I know it all!',
+    bubbleAsk: 'Ask a question',
+    bubbleClose: 'Close',
     source: 'Source',
     hintMove: 'Drag to move',
     hintReset: 'Double-click to reset',
@@ -109,216 +132,6 @@ function vp() {
   return {
     w: Math.floor(Math.min(window.innerWidth, v.width)),
     h: Math.floor(Math.min(window.innerHeight, v.height)),
-  }
-}
-
-function defaultPos(): Pos {
-  const { w, h } = vp()
-  return { x: w - BTN - 16, y: h - BTN - 16 }
-}
-
-// Hoeveel ruimte is er boven of onder de knop voor het venster?
-function sideSpace(p: Pos, side: Side) {
-  const v = vp()
-  return side === 'above' ? p.y - GAP - MARGIN : v.h - (p.y + BTN) - GAP - MARGIN
-}
-
-// Het venster blijft aan dezelfde kant zolang daar genoeg ruimte is (het wordt dan alleen lager).
-// Pas als de ruimte te klein wordt én de andere kant meer ruimte heeft, klapt het om.
-// Dat gebeurt dus alleen vlak bij de boven- of onderrand, nooit "zomaar in het midden".
-function chooseSide(p: Pos, prev: Side): Side {
-  const above = sideSpace(p, 'above')
-  const below = sideSpace(p, 'below')
-  const min = Math.min(MIN_H, Math.max(above, below))
-  if (prev === 'above') return above >= min || above + SLACK >= below ? 'above' : 'below'
-  return below >= min || below + SLACK >= above ? 'below' : 'above'
-}
-
-// Plek en grootte van het venster. Horizontaal schuift het mee langs de rand van het scherm
-// (de knop kan dus tegen elke rand liggen), verticaal past de hoogte zich aan de ruimte aan.
-function panelGeom(p: Pos, side: Side, size: Size) {
-  const v = vp()
-  const w = Math.max(0, Math.min(size.w, v.w - MARGIN * 2))
-  const floor = Math.min(160, Math.max(0, v.h - MARGIN * 2)) // header + tekstvak moeten altijd passen
-  const h = Math.max(Math.min(size.h, sideSpace(p, side)), floor)
-  const left = Math.max(MARGIN, Math.min(p.x + BTN - w, v.w - w - MARGIN))
-  const top =
-    side === 'above' ? Math.max(MARGIN, p.y - GAP - h) : Math.min(p.y + BTN + GAP, v.h - MARGIN - h)
-  return { w, h, left, top }
-}
-
-// De knop mag overal op het scherm staan.
-function clampCircle(p: Pos): Pos {
-  const v = vp()
-  return {
-    x: Math.max(MARGIN, Math.min(p.x, Math.max(MARGIN, v.w - BTN - MARGIN))),
-    y: Math.max(MARGIN, Math.min(p.y, Math.max(MARGIN, v.h - BTN - MARGIN))),
-  }
-}
-
-// Golfanimatie in de knop, in de kleuren van de site: een rustige gloed die ronddrijft,
-// zachte golven van licht die door de cirkel trekken en rustig van kleur wisselen vanuit het midden, en een fijn stippenraster dat als golven meebuigt.
-const WAVE_CSS = `
-.studi-waves { position: absolute; inset: 0; overflow: hidden; border-radius: 9999px; pointer-events: none;
-  background: radial-gradient(circle at 50% 40%, #0f2f22, #1b4a35 100%); }
-.studi-waves span { position: absolute; }
-.studi-glow { inset: -35%; filter: blur(7px);
-  background:
-    radial-gradient(circle at 25% 40%, rgba(61,160,138,.75), transparent 34%),
-    radial-gradient(circle at 75% 30%, rgba(45,122,79,.9), transparent 36%),
-    radial-gradient(circle at 60% 80%, rgba(232,184,75,.5), transparent 36%);
-  animation: studi-drift 11s ease-in-out infinite alternate; }
-.studi-ring { inset: -50%; opacity: 0; background-color: #4fbfa3;
-  will-change: transform, opacity;
-  -webkit-mask-image: linear-gradient(90deg, transparent 38%, #000 50%, transparent 62%);
-  mask-image: linear-gradient(90deg, transparent 38%, #000 50%, transparent 62%);
-  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
-.studi-dots { inset: -25%; filter: url(#studi-warp);
-  background: radial-gradient(circle, rgba(250,246,238,.85) .7px, transparent 1.2px) 0 0 / 3.4px 3.4px;
-  -webkit-mask-image: radial-gradient(ellipse 55% 50% at 50% 50%, transparent 10%, #000 42%, transparent 78%);
-  mask-image: radial-gradient(ellipse 55% 50% at 50% 50%, transparent 10%, #000 42%, transparent 78%);
-  animation: studi-dots-drift 12s ease-in-out infinite alternate; }
-.studi-dots-gold { inset: -25%; filter: url(#studi-warp);
-  background: radial-gradient(circle, rgba(232,184,75,.85) .62px, transparent 1.1px) 1px 1px / 3.9px 3.9px;
-  -webkit-mask-image: radial-gradient(ellipse 50% 55% at 55% 55%, transparent 12%, #000 45%, transparent 80%);
-  mask-image: radial-gradient(ellipse 50% 55% at 55% 55%, transparent 12%, #000 45%, transparent 80%);
-  opacity: .55; animation: studi-dots-drift 16s ease-in-out infinite alternate-reverse; }
-@keyframes studi-drift { from { transform: rotate(-40deg) scale(1); } to { transform: rotate(160deg) scale(1.2); } }
-@keyframes studi-dots-drift {
-  from { transform: translate(-7%, -5%) rotate(-8deg) scale(1); }
-  to { transform: translate(6%, 7%) rotate(10deg) scale(1.12); } }
-@media (prefers-reduced-motion: reduce) { .studi-glow, .studi-dots, .studi-dots-gold { animation: none; } }
-`
-
-
-const rand = (a: number, b: number) => a + Math.random() * (b - a)
-const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]
-// Kleuren van de site waar de golven rustig tussen wisselen.
-const WAVE_COLORS = ['#4fbfa3', '#3da08a', '#e8b84b', '#faf6ee', '#4fbfa3'] as const
-const shuffle = <T,>(list: readonly T[]): T[] => [...list].sort(() => Math.random() - 0.5)
-
-// Laat de golfanimatie willekeurig bewegen: de gloed en de stippen drijven telkens naar een nieuwe
-// plek, de lichtgolf komt op wisselende momenten, op een andere plek, in een andere vorm en kleur,
-// en de golven in de stippen krijgen telkens nieuwe waarden. Geeft een functie terug die alles stopt.
-function startWaveRandomness(root: HTMLElement): () => void {
-  let dead = false
-  const anims = new Set<Animation>()
-  const timers = new Set<number>()
-  const later = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timers.delete(id)
-      if (!dead) fn()
-    }, ms)
-    timers.add(id)
-  }
-  const run = (el: HTMLElement, frames: Keyframe[], opts: KeyframeAnimationOptions, done: () => void) => {
-    const a = el.animate(frames, opts)
-    anims.add(a)
-    a.onfinish = () => {
-      anims.delete(a)
-      if (!dead) done()
-    }
-  }
-
-  // Gloed en stippen: blijven naar een nieuwe willekeurige stand drijven.
-  const wander = (sel: string, make: () => string, minS: number, maxS: number) => {
-    const el = root.querySelector<HTMLElement>(sel)
-    if (!el) return
-    let cur = make()
-    const step = () => {
-      const next = make()
-      run(el, [{ transform: cur }, { transform: next }], { duration: rand(minS, maxS) * 1000, easing: 'ease-in-out', fill: 'forwards' }, step)
-      cur = next
-    }
-    step()
-  }
-  wander('.studi-glow', () => `translate(${rand(-9, 9)}%, ${rand(-9, 9)}%) rotate(${rand(-180, 180)}deg) scale(${rand(1, 1.35)})`, 6, 13)
-  wander('.studi-dots', () => `translate(${rand(-10, 10)}%, ${rand(-10, 10)}%) rotate(${rand(-18, 18)}deg) scale(${rand(1, 1.2)})`, 8, 16)
-  wander('.studi-dots-gold', () => `translate(${rand(-10, 10)}%, ${rand(-10, 10)}%) rotate(${rand(-18, 18)}deg) scale(${rand(1, 1.2)})`, 9, 18)
-
-  // Golven van licht: een of meer zachte banen trekken in een willekeurige richting door de cirkel.
-  // De kleur wisselt ondertussen vloeiend tussen de kleuren van de site.
-  const ring = root.querySelector<HTMLElement>('.studi-ring')
-  const pass = () => {
-    if (!ring) return
-    // 1 tot 3 banen achter elkaar, met een willekeurige breedte en afstand.
-    const n = pick([1, 2, 2])
-    // Elke baan is een kronkelende lijn (twee golven door elkaar), zodat de golf zelf krom is.
-    const paths: string[] = []
-    const spread = n === 1 ? 0 : rand(22, 30)
-    for (let i = 0; i < n; i++) {
-      const cx = 50 - spread / 2 + i * spread
-      const a1 = rand(9, 17)
-      const a2 = rand(2, 6)
-      const l1 = rand(34, 62)
-      const l2 = rand(16, 30)
-      const p1 = rand(0, Math.PI * 2)
-      const p2 = rand(0, Math.PI * 2)
-      const pts: string[] = []
-      for (let y = -10; y <= 110; y += 3) {
-        const x = cx + a1 * Math.sin((y / l1) * Math.PI * 2 + p1) + a2 * Math.sin((y / l2) * Math.PI * 2 + p2)
-        pts.push(`${x.toFixed(1)},${y}`)
-      }
-      paths.push(
-        `<polyline points='${pts.join(' ')}' fill='none' stroke='black' stroke-width='${rand(7, 11).toFixed(1)}' stroke-linecap='round' stroke-linejoin='round'/>`,
-      )
-    }
-    const blurAmount = rand(2.2, 3.6).toFixed(1)
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><defs><filter id='b' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur stdDeviation='${blurAmount}'/></filter></defs><g filter='url(#b)'>${paths.join('')}</g></svg>`
-    const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-    ring.style.maskImage = mask
-    ring.style.webkitMaskImage = mask
-    const angle = rand(0, 360)
-    const dir = Math.random() < 0.5 ? 1 : -1
-    const from = -76 * dir
-    const to = 76 * dir
-    const peak = rand(0.32, 0.46)
-    const dur = rand(5, 9) * 1000
-    // De kleur verschuift tijdens de baan willekeurig tussen de kleuren van de site.
-    const palette = shuffle(WAVE_COLORS.slice(0, 4))
-    const steps = palette.slice(0, pick([3, 4]))
-    const tint = ring.animate(
-      steps.map((color) => ({ backgroundColor: color })),
-      { duration: dur, easing: 'ease-in-out', fill: 'none' },
-    )
-    anims.add(tint)
-    tint.onfinish = () => anims.delete(tint)
-    run(
-      ring,
-      [
-        { transform: `rotate(${angle}deg) translateX(${from}%)`, opacity: 0 },
-        { opacity: peak, offset: 0.2 },
-        { opacity: peak, offset: 0.8 },
-        { transform: `rotate(${angle + rand(-25, 25)}deg) translateX(${to}%)`, opacity: 0 },
-      ],
-      { duration: dur, easing: 'ease-in-out', fill: 'none' },
-      () => later(pass, rand(0, 1.5) * 1000),
-    )
-  }
-  later(pass, rand(0.3, 1.5) * 1000)
-
-  // Golven in de stippen: telkens nieuwe willekeurige golfwaarden. Begin- en eindwaarde blijven gelijk,
-  // zodat er geen sprong zit tussen twee rondes.
-  const turb = root.querySelector<SVGAnimateElement>('#studi-warp animate')
-  const warp = () => {
-    if (!turb) return
-    const first = '0.02 0.032'
-    const pair = () => `${rand(0.014, 0.036).toFixed(3)} ${rand(0.014, 0.04).toFixed(3)}`
-    const dur = rand(11, 22)
-    turb.setAttribute('values', `${first};${pair()};${pair()};${pair()};${first}`)
-    turb.setAttribute('dur', `${dur.toFixed(1)}s`)
-    turb.beginElement?.()
-    later(warp, dur * 1000)
-  }
-  warp()
-
-  return () => {
-    dead = true
-    for (const t of timers) window.clearTimeout(t)
-    for (const a of anims) {
-      a.onfinish = null
-      a.cancel()
-    }
   }
 }
 
@@ -412,6 +225,7 @@ function Thinking({ steps, animate }: { steps: readonly string[]; animate: boole
   return (
     <div className="flex items-center gap-2 text-xs italic text-[#8aab96]" role="status" data-testid="chat-thinking">
       <style>{THINK_CSS}</style>
+      <Studi className="h-7 w-8" />
       <span className="flex h-4 items-center gap-[3px]" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => (
           <span key={i} className={`studi-think-bar ${on}`} style={{ animationDelay: `${i * 0.12}s` }} />
@@ -434,18 +248,17 @@ export function ChatWidget() {
   const [loading, setLoading] = useState(false)
   const [siteQuestion, setSiteQuestion] = useState(false) // vraagt de bezoeker om een website te lezen?
   const [pos, setPos] = useState<Pos | null>(null)
-  const [side, setSide] = useState<Side>('above')
+  const [side, setSide] = useState<Side>('left')
   const [dragging, setDragging] = useState(false)
   const [size, setSize] = useState<Size>(DEFAULT_SIZE)
   const [resizing, setResizing] = useState<{ right: boolean } | null>(null)
-  const resize = useRef<{ sx: number; sy: number; w: number; h: number; dirX: number; dirY: number } | null>(null)
-  const [mix, setMix] = useState(0) // 0 = venster boven de knop, 1 = eronder
+  const resize = useRef<{ sx: number; sy: number; w: number; h: number; dirX: number } | null>(null)
+  const [mix, setMix] = useState(0) // 0 = venster links van Studi, 1 = rechts
   const mixRef = useRef(0)
   const [visible, setVisible] = useState(false)
   const [rendered, setRendered] = useState(false) // venster staat in de pagina (ook tijdens fade-out)
   const [reduceMotion, setReduceMotion] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const wavesRef = useRef<HTMLSpanElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   // Welk antwoord wordt nu uitgetypt, en hoeveel woorden staan er al?
   const [typing, setTyping] = useState<{ i: number; n: number } | null>(null)
@@ -457,7 +270,30 @@ export function ChatWidget() {
   const lastTop = useRef(0)
   const [scroll, setScroll] = useState({ overflow: false, pct: 0 })
 
-  const sideRef = useRef<Side>('above')
+  const sideRef = useRef<Side>('left')
+  const sizeRef = useRef(size)
+  sizeRef.current = size
+
+  // ── Stickman ────────────────────────────────────────────
+  const [move, setMove] = useState<Move>('idle')
+  const [pickMove] = useState(() => createMovePicker())
+  const moveTimer = useRef(0)
+  const moveStart = useRef(0)
+  // Eerst `first` (na `wait` ms), daarna weer rustig staan.
+  const perform = useCallback((first: Move, wait = 0) => {
+    window.clearTimeout(moveTimer.current)
+    const start = () => {
+      setMove(first)
+      moveTimer.current = window.setTimeout(() => setMove('idle'), WAVE_MS)
+    }
+    if (wait > 0) moveTimer.current = window.setTimeout(start, wait)
+    else start()
+  }, [])
+  useEffect(() => () => window.clearTimeout(moveTimer.current), [])
+
+  // ── Tekstballon ─────────────────────────────────────────
+  const [intro, setIntro] = useState(false)
+  const [hover, setHover] = useState(false)
 
   // ── Slepen ──────────────────────────────────────────────
   const drag = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null)
@@ -468,9 +304,10 @@ export function ChatWidget() {
   posRef.current = pos
 
   // Zet de knop ergens neer en kies (met "plakkerige" regel) aan welke kant het venster hoort.
-  const place = useCallback((p: Pos) => {
+  const place = useCallback((raw: Pos) => {
+    const p = clampPos(raw, vp(), openRef.current)
     setPos(p)
-    const next = chooseSide(p, sideRef.current)
+    const next = chooseSide(p, sideRef.current, sizeRef.current, vp())
     if (next !== sideRef.current) {
       sideRef.current = next
       setSide(next)
@@ -480,9 +317,9 @@ export function ChatWidget() {
   // Omklappen: per beeldje schuift `mix` naar de nieuwe kant. De plek van het venster wordt
   // steeds uit de actuele plek van de knop berekend, dus slepen en omklappen lopen samen.
   // Halverwege terugslepen keert de beweging gewoon om, zonder sprong.
-  const showPanel = open || rendered
+  const showPanel = rendered
   useEffect(() => {
-    const target = side === 'below' ? 1 : 0
+    const target = side === 'right' ? 1 : 0
     if (!showPanel || reduceMotion) {
       mixRef.current = target
       setMix(target)
@@ -504,8 +341,9 @@ export function ChatWidget() {
 
   // Terug naar de standaardplek (rechtsonder), met een zachte beweging.
   function resetPosition() {
-    place(clampCircle(defaultPos()))
+    sizeRef.current = DEFAULT_SIZE
     setSize(DEFAULT_SIZE)
+    place(defaultPos(vp()))
   }
   const resetRef = useRef(resetPosition)
   resetRef.current = resetPosition
@@ -518,9 +356,9 @@ export function ChatWidget() {
     } catch {
       /* niets op te ruimen */
     }
-    place(clampCircle(defaultPos()))
+    place(defaultPos(vp()))
     const onResize = () => {
-      if (posRef.current) place(clampCircle(posRef.current))
+      if (posRef.current) place(posRef.current)
     }
     // Terug via de "vorige"-knop van de browser (pagina komt uit het geheugen terug).
     const onShow = (e: PageTransitionEvent) => {
@@ -549,24 +387,64 @@ export function ChatWidget() {
     })
   }, [router])
 
-  // Zacht verschijnen als het venster opent en zacht verdwijnen als het sluit.
-  // Bij sluiten blijft het venster nog even in beeld (fade-out) en wordt daarna pas weggehaald.
+  // Openen: eerst groeit het lijf uit Studi's hoofd, daarna verschijnt het venster.
+  // Sluiten: het venster verdwijnt zacht en wordt daarna pas weggehaald.
   useEffect(() => {
     if (open) {
-      setRendered(true)
-      const id = window.setTimeout(() => setVisible(true), 16)
+      if (posRef.current) place(posRef.current) // rechtop staan kost ruimte
+      const id = window.setTimeout(() => setRendered(true), reduceMotion ? 0 : GROW_MS)
       return () => window.clearTimeout(id)
     }
     setVisible(false)
     const id = window.setTimeout(() => setRendered(false), reduceMotion ? 0 : 220)
     return () => window.clearTimeout(id)
-  }, [open, reduceMotion])
+  }, [open, reduceMotion, place])
+  useEffect(() => {
+    if (!open || !rendered) return
+    const id = window.setTimeout(() => setVisible(true), 16)
+    return () => window.clearTimeout(id)
+  }, [open, rendered])
+
+  // Studi stelt zich één keer per bezoek voor, zodra het openingsscherm weg is.
+  const endIntro = useCallback(() => {
+    setIntro(false)
+    try {
+      window.sessionStorage.setItem(INTRO_KEY, '1')
+    } catch {
+      /* dan komt hij na herladen nog eens */
+    }
+  }, [])
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(INTRO_KEY)) return
+    } catch {
+      /* niet leesbaar: gewoon voorstellen */
+    }
+    const id = window.setInterval(() => {
+      if (openRef.current) {
+        window.clearInterval(id)
+        return
+      }
+      if (document.getElementById('splash') || NO_READ.test(window.location.pathname)) return
+      window.clearInterval(id)
+      setIntro(true)
+    }, INTRO_MS)
+    return () => window.clearInterval(id)
+  }, [])
+
+  function openChat() {
+    endIntro()
+    setHover(false)
+    if (!loading) perform('wave')
+    setOpen(true)
+  }
 
   const startDrag = useCallback(
     (e: React.PointerEvent) => {
       if (!pos || (e.pointerType === 'mouse' && e.button !== 0)) return
-      e.currentTarget.setPointerCapture?.(e.pointerId)
       suppressClick.current = false
+      if (openRef.current && !fitsBeside(vp())) return // op een telefoon staat hij vast op het venster
+      e.currentTarget.setPointerCapture?.(e.pointerId)
       drag.current = { sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false }
     },
     [pos],
@@ -580,8 +458,7 @@ export function ChatWidget() {
       if (!d.moved && Math.hypot(dx, dy) < 5) return // klein trillen = nog steeds een klik
       if (!d.moved) setDragging(true)
       d.moved = true
-      const raw = { x: d.ox + dx, y: d.oy + dy }
-      place(clampCircle(raw))
+      place({ x: d.ox + dx, y: d.oy + dy })
     },
     [place],
   )
@@ -594,22 +471,21 @@ export function ChatWidget() {
   }, [])
 
   // ── Grootte aanpassen ───────────────────────────────────
-  // De greep zit in de hoek die het verst van de knop af ligt.
+  // De greep zit in de bovenhoek die het verst van Studi af ligt.
   function startResize(e: React.PointerEvent, right: boolean) {
     if (!pos || (e.pointerType === 'mouse' && e.button !== 0)) return
     e.preventDefault()
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    const g = panelGeom(pos, side, size)
-    resize.current = { sx: e.clientX, sy: e.clientY, w: g.w, h: g.h, dirX: right ? 1 : -1, dirY: side === 'above' ? -1 : 1 }
+    const g = placeOpen(pos, side, size, vp()).panel
+    resize.current = { sx: e.clientX, sy: e.clientY, w: g.w, h: g.h, dirX: right ? 1 : -1 }
     setResizing({ right })
   }
   function onResizeMove(e: React.PointerEvent) {
     const r = resize.current
     if (!r || !pos) return
-    const maxW = vp().w - MARGIN * 2
-    const maxH = sideSpace(pos, side)
+    const { maxW, maxH } = placeOpen(pos, side, size, vp())
     const w = r.w + (e.clientX - r.sx) * r.dirX
-    const h = r.h + (e.clientY - r.sy) * r.dirY
+    const h = r.h + r.sy - e.clientY
     setSize({
       w: Math.max(Math.min(MIN_W, maxW), Math.min(w, maxW)),
       h: Math.max(Math.min(MIN_H, maxH), Math.min(h, maxH)),
@@ -625,12 +501,13 @@ export function ChatWidget() {
       suppressClick.current = false
       return
     }
-    setOpen((o) => !o)
+    if (open) setOpen(false)
+    else openChat()
   }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: 'smooth' })
-  }, [messages, loading, open])
+  }, [messages, loading, rendered])
 
   // Taal gewisseld: stop met uittypen.
   useEffect(() => {
@@ -724,6 +601,11 @@ export function ChatWidget() {
     setSiteQuestion(/https?:\/\/|www\.|website|webpagina|\bsite\b|\blink\b/i.test(content))
     setTyping(null)
     stick.current = true
+    // Elke vraag krijgt een andere animatie, tot het antwoord er is.
+    window.clearTimeout(moveTimer.current)
+    setMove(pickMove())
+    moveStart.current = Date.now()
+    const finish = (m: Move) => perform(m, MOVE_MS - (Date.now() - moveStart.current))
     try {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
@@ -736,6 +618,7 @@ export function ChatWidget() {
       })
       if (res.status === 429 || res.status === 503) {
         notice('busy')
+        finish('shrug')
         return
       }
       const data = await res.json()
@@ -744,49 +627,50 @@ export function ChatWidget() {
         ? data.sources.filter((u: unknown): u is string => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 3)
         : undefined
       answer({ content: data.reply, lang, sources })
+      finish('cheer')
       if (!reduceMotion) setTyping({ i: next.length, n: 1 })
     } catch {
       notice('error')
+      finish('shrug')
     } finally {
       setLoading(false)
     }
   }
 
-  const ready = !!pos
-  useEffect(() => {
-    if (!ready || reduceMotion || !wavesRef.current) return
-    return startWaveRandomness(wavesRef.current)
-  }, [ready, reduceMotion])
-
   if (!pos) return null
 
   const glide = 'left .25s ease, top .25s ease, width .2s ease, height .2s ease, transform .2s ease, opacity .2s ease'
-  const buttonTransition = dragging || reduceMotion ? 'none' : glide
-  const flipping = mix !== (side === 'below' ? 1 : 0)
+  const grow = `left ${GROW_MS}ms ease, top ${GROW_MS}ms ease, width ${GROW_MS}ms ease, height ${GROW_MS}ms ease`
+  const buttonTransition = dragging || resizing || reduceMotion ? 'none' : grow
+  const screen = vp()
+  const at = placeOpen(pos, side, size, screen)
+  const head = open ? at.head : pos
+  const scale = open ? at.scale : 1
+  const pathname = router?.state.location.pathname ?? window.location.pathname
+  const showIntro = intro && !open && !dragging && !NO_READ.test(pathname)
+  const showHint = hover && !showIntro && !open && !dragging
+  const flipping = at.beside && mix !== (side === 'right' ? 1 : 0)
   // Tijdens het omklappen bepaalt `mix` de plek; een CSS-overgang op de plek zou dan achterlopen.
   const panelTransition = reduceMotion
     ? 'none'
     : flipping || dragging || resizing
       ? 'transform .2s ease, opacity .2s ease'
       : glide
-  let geom: ReturnType<typeof panelGeom> | null = null
+  let geom: (typeof at)['panel'] | null = null
   if (showPanel) {
-    const up = panelGeom(pos, 'above', size)
-    const down = panelGeom(pos, 'below', size)
-    const t = mix * mix * (3 - 2 * mix) // zacht beginnen en eindigen
-    const between = (a: number, b: number) => a + (b - a) * t
-    geom = { w: up.w, left: up.left, top: between(up.top, down.top), h: between(up.h, down.h) }
+    geom = at.panel
+    if (flipping) {
+      const a = placeOpen(pos, 'left', size, screen).panel
+      const b = placeOpen(pos, 'right', size, screen).panel
+      const t = mix * mix * (3 - 2 * mix) // zacht beginnen en eindigen
+      const between = (from: number, to: number) => from + (to - from) * t
+      geom = { w: between(a.w, b.w), left: between(a.left, b.left), top: a.top, h: a.h }
+    }
   }
-  // Staat het venster tegen de linkerrand, dan groeit het naar rechts en zit de greep rechts.
-  const handleRight = resizing ? resizing.right : !!geom && pos.x + BTN - geom.w < MARGIN
-  const handleCorner =
-    side === 'above'
-      ? handleRight
-        ? 'right-0 top-0 cursor-nesw-resize rounded-tr-2xl border-r-2 border-t-2'
-        : 'left-0 top-0 cursor-nwse-resize rounded-tl-2xl border-l-2 border-t-2'
-      : handleRight
-        ? 'bottom-0 right-0 cursor-nwse-resize rounded-br-2xl border-b-2 border-r-2'
-        : 'bottom-0 left-0 cursor-nesw-resize rounded-bl-2xl border-b-2 border-l-2'
+  const handleRight = resizing ? resizing.right : at.beside && side === 'right'
+  const handleCorner = handleRight
+    ? 'right-0 top-0 cursor-nesw-resize rounded-tr-2xl border-r-2 border-t-2'
+    : 'left-0 top-0 cursor-nwse-resize rounded-tl-2xl border-l-2 border-t-2'
   const panelStyle = geom
     ? {
         width: geom.w,
@@ -794,12 +678,12 @@ export function ChatWidget() {
         left: geom.left,
         top: geom.top,
         transition: panelTransition,
-        // Tijdens het omklappen glijdt het venster ONDER de knop langs, zodat de knop zichtbaar blijft.
-        zIndex: flipping ? 49 : 51,
+        // Tijdens het omklappen glijdt het venster achter Studi langs, zodat hij zichtbaar blijft.
+        zIndex: flipping ? OPEN_Z - 1 : OPEN_Z + 1,
         pointerEvents: open ? ('auto' as const) : ('none' as const), // tijdens fade-out niet klikbaar
         opacity: visible ? 1 : 0,
         transform: visible ? 'scale(1)' : 'scale(0.95)',
-        transformOrigin: `${side === 'above' ? 'bottom' : 'top'} right`,
+        transformOrigin: at.beside ? `bottom ${side === 'left' ? 'right' : 'left'}` : 'top right',
       }
     : undefined
 
@@ -813,7 +697,7 @@ export function ChatWidget() {
           aria-label={c.title}
           data-studi-ignore="" data-testid="chat-panel"
           data-flipping={flipping ? 'true' : 'false'}
-          data-side={side}
+          data-side={at.beside ? side : 'under'}
         >
           <div
             className={`absolute z-10 h-4 w-4 border-[#e8b84b]/70 hover:border-[#e8b84b] ${handleCorner}`}
@@ -830,14 +714,14 @@ export function ChatWidget() {
             className="flex select-none items-center gap-3 border-b border-white/10 bg-[#0d2b1f] px-4 py-3"
             data-testid="chat-header"
           >
-            <img src="/img/stickman-exploring1.svg" alt="" className="h-9 w-9" draggable={false} />
+            <Studi className="h-10 w-11" />
             <div className="flex-1">
               <p className="font-display text-base font-bold text-[#e8b84b]">{c.title}</p>
               <p className="text-xs text-[#8aab96]">{c.subtitle}</p>
             </div>
             <button
               onClick={resetPosition}
-              className="text-[#8aab96] hover:text-white"
+              className="-mr-2 flex h-11 w-9 items-center justify-center text-lg text-[#8aab96] hover:text-white"
               aria-label={c.reset}
               title={c.reset}
               data-testid="chat-reset"
@@ -846,7 +730,7 @@ export function ChatWidget() {
             </button>
             <button
               onClick={() => setOpen(false)}
-              className="text-[#8aab96] hover:text-white"
+              className="-mr-2 flex h-11 w-11 items-center justify-center text-lg text-[#8aab96] hover:text-white"
               aria-label="Close"
             >
               ✕
@@ -920,66 +804,55 @@ export function ChatWidget() {
                 {c.send}
               </button>
             </div>
-            <p className="mt-2 text-center text-[10px] text-[#8aab96]">{c.disclaimer}</p>
+            <p className="mt-2 text-center text-xs text-[#8aab96]">{c.disclaimer}</p>
           </form>
         </div>
       )}
 
+      {(showIntro || showHint) && (
+        <StudiBubble
+          key={showIntro ? 'intro' : 'hint'}
+          pos={pos}
+          screen={screen}
+          copy={c}
+          onAsk={showIntro ? openChat : undefined}
+          onClose={endIntro}
+        />
+      )}
+
       <button
+        type="button"
         data-studi-ignore="" data-testid="chat-button"
         onPointerDown={startDrag}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(true)}
+        onPointerLeave={() => setHover(false)}
         onClick={toggle}
         onDoubleClick={() => {
-          resetPosition()
           setOpen(false)
+          resetPosition()
         }}
-        style={{ left: pos.x, top: pos.y, width: BTN, height: BTN, touchAction: 'none', transition: buttonTransition }}
-        className="group fixed z-50 flex cursor-grab select-none items-center justify-center rounded-full border-2 border-[#e8b84b] bg-[#122b1e] shadow-xl active:cursor-grabbing"
-        aria-label={c.title}
+        style={{
+          left: head.x,
+          top: head.y,
+          width: BTN * scale,
+          height: BTN * scale,
+          zIndex: showPanel ? OPEN_Z : 50,
+          touchAction: 'none',
+          transition: buttonTransition,
+        }}
+        className="fixed cursor-pointer select-none rounded-full active:cursor-grabbing"
+        aria-label={open ? c.closeChat : c.openChat}
+        aria-expanded={open}
       >
-        <style>{WAVE_CSS}</style>
-        <span className="studi-waves" aria-hidden="true" data-testid="chat-waves" ref={wavesRef}>
-          <span className="studi-glow" />
-          <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
-            <filter id="studi-warp" x="-20%" y="-20%" width="140%" height="140%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.02 0.032" numOctaves="1" seed="4" result="n">
-                {!reduceMotion && (
-                  <animate
-                    attributeName="baseFrequency"
-                    dur="16s"
-                    values="0.02 0.032;0.03 0.02;0.022 0.036;0.02 0.032"
-                    repeatCount="indefinite"
-                  />
-                )}
-              </feTurbulence>
-              <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </svg>
-          <span className="studi-dots" />
-          <span className="studi-dots-gold" />
-          <span className="studi-ring" />
-        </span>
-        {!dragging && (
-          <span
-            role="tooltip"
-            data-testid="chat-button-hint"
-            className={`pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 whitespace-nowrap rounded-xl border border-[#e8b84b]/60 bg-[#0d2b1f]/95 px-3 py-2 text-left text-xs leading-snug text-[#f0ebe0] opacity-0 shadow-lg shadow-black/30 backdrop-blur transition-opacity duration-200 [@media(hover:hover)]:group-hover:opacity-100 ${
-              pos.x > vp().w / 2 ? 'right-[calc(100%+10px)]' : 'left-[calc(100%+10px)]'
-            }`}
-          >
-            <span className="flex items-center gap-2 font-semibold text-[#e8b84b]">
-              <span aria-hidden="true">✥</span>
-              {c.hintMove}
-            </span>
-            <span className="mt-0.5 flex items-center gap-2 text-[#8aab96]">
-              <span aria-hidden="true">↺</span>
-              {c.hintReset}
-            </span>
-          </span>
-        )}
+        <StudiFigure
+          move={open ? move : showIntro ? 'hop' : 'rest'}
+          grown={open && at.body}
+          scale={scale}
+          animate={!reduceMotion}
+        />
       </button>
     </>
   )

@@ -1,4 +1,4 @@
-﻿import { Globe, ExternalLink, Mail, Phone } from "lucide-react"
+import { ExternalLink, Globe, Mail, Phone, Share2 } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 
 interface ContactSidebarProps {
@@ -8,7 +8,8 @@ interface ContactSidebarProps {
   socials?: { label: string; url: string | null }[]
 }
 
-const LINK_CLASS = "inline-flex items-center gap-1.5 text-[#15803d] hover:text-[#166534] text-sm transition-colors"
+const LINK_CLASS =
+  "inline-flex min-h-6 items-center gap-1.5 break-words font-semibold text-green-deep underline-offset-4 hover:underline [overflow-wrap:anywhere]"
 
 const toHref = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`)
 
@@ -18,53 +19,56 @@ export function ContactSidebar({ website, email, phone, socials = [] }: ContactS
   if (!website && !email && !phone && socialLinks.length === 0) return null
 
   return (
-    <div className="bg-white rounded-2xl shadow-md p-6">
-      <h3 className="font-display text-[1.15rem] font-semibold text-[#111827] mb-4 flex items-center gap-2">
-        <Globe size={20} className="text-[#15803d]" />
-        {t('schoolDetail.contactDetails')}
-      </h3>
-      <div className="flex flex-col gap-4">
+    <aside className="surface-white rounded-2xl border border-cream-line p-6 md:p-7">
+      <h2 className="font-display text-card font-bold">{t("schoolDetail.contactDetails")}</h2>
+      <dl className="mt-5 flex flex-col gap-5">
         {website && (
-          <div>
-            <div className="text-xs text-[#6b7280] mb-1">{t('schoolDetail.website')}</div>
+          <ContactRow icon={<Globe size={18} />} label={t("schoolDetail.website")}>
             <a href={toHref(website)} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
-              <Globe size={16} />
-              {website}
-              <ExternalLink size={12} />
+              {website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}
+              <ExternalLink size={14} className="flex-shrink-0" aria-hidden="true" />
             </a>
-          </div>
+          </ContactRow>
         )}
         {email && (
-          <div>
-            <div className="text-xs text-[#6b7280] mb-1">{t('schoolDetail.email')}</div>
+          <ContactRow icon={<Mail size={18} />} label={t("schoolDetail.email")}>
             <a href={`mailto:${email}`} className={LINK_CLASS}>
-              <Mail size={16} />
               {email}
             </a>
-          </div>
+          </ContactRow>
         )}
         {phone && (
-          <div>
-            <div className="text-xs text-[#6b7280] mb-1">{t('schoolDetail.phone')}</div>
+          <ContactRow icon={<Phone size={18} />} label={t("schoolDetail.phone")}>
             <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className={LINK_CLASS}>
-              <Phone size={16} />
               {phone}
             </a>
-          </div>
+          </ContactRow>
         )}
         {socialLinks.length > 0 && (
-          <div>
-            <div className="text-xs text-[#6b7280] mb-1">{t('schoolDetail.socialMedia')}</div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <ContactRow icon={<Share2 size={18} />} label={t("schoolDetail.socialMedia")}>
+            <span className="flex flex-wrap gap-x-4 gap-y-1">
               {socialLinks.map((s) => (
                 <a key={s.label} href={toHref(s.url)} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
                   {s.label}
-                  <ExternalLink size={12} />
                 </a>
               ))}
-            </div>
-          </div>
+            </span>
+          </ContactRow>
         )}
+      </dl>
+    </aside>
+  )
+}
+
+function ContactRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex gap-3.5">
+      <span aria-hidden="true" className="mt-0.5 text-green">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <dt className="text-sm text-ink-muted">{label}</dt>
+        <dd>{children}</dd>
       </div>
     </div>
   )

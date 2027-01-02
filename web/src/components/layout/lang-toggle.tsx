@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLanguage, type Language } from '@/lib/i18n/language-context'
 
 // Keep in sync with the `lang-sweep` animation duration in styles.css.
-const SWEEP_MS = 800
+const SWEEP_MS = 500
 
 type Sweep = { dir: 'ltr' | 'rtl'; to: Language; key: number }
 
@@ -44,7 +44,7 @@ export function LangToggle() {
       type="button"
       onClick={handleClick}
       aria-label={t('nav.toggleLanguage')}
-      className="relative overflow-hidden min-w-[44px] border border-white/25 text-white/75 hover:border-[var(--gold)] hover:text-[var(--gold)] rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors"
+      className="relative flex h-9 min-w-[44px] items-center justify-center overflow-hidden rounded-lg border border-white/25 px-2.5 text-xs font-semibold text-white/80 transition-colors duration-150 hover:border-gold hover:text-gold pointer-coarse:h-11"
     >
       <span className="block text-center">{shown.toUpperCase()}</span>
       {sweep && (

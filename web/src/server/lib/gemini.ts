@@ -1,6 +1,6 @@
 // web/src/server/lib/gemini.ts
-// Gedeelde Gemini-aanroep voor Studi (ai.ts) en de AI-quiz (ai-quiz.ts).
-// Ongewijzigd overgenomen uit ai.ts: zelfde modellen, fallback-volgorde en tijdslimieten.
+// Gedeelde Gemini-aanroep voor Studi (ai.ts), de AI-quiz (ai-quiz.ts) en de scraper (ai-scraper.ts):
+// modellen, fallback-volgorde en tijdslimieten.
 import { type GenerateContentParameters, GoogleGenAI } from "@google/genai";
 
 // Modellen in volgorde van voorkeur. Is het eerste model overbelast (503 "high demand") of heeft het
@@ -9,7 +9,14 @@ import { type GenerateContentParameters, GoogleGenAI } from "@google/genai";
 export const MODELS = [
 	"gemini-3.6-flash",
 	"gemini-3.5-flash-lite",
-	"gemini-2.5-flash",
+	"gemini-3.1-flash-lite",
+];
+
+// Snelle modellen eerst, voor kleine taken waar iemand op zit te wachten.
+export const FAST_MODELS = [
+	"gemini-3.5-flash-lite",
+	"gemini-3.1-flash-lite",
+	"gemini-3.6-flash",
 ];
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -25,7 +32,7 @@ const sleep = (ms: number) =>
 const TIMEOUT_MS = 20_000;
 const TIMEOUT_WITH_TOOLS_MS = 35_000;
 
-export function withTimeout<T>(
+function withTimeout<T>(
 	run: (signal: AbortSignal) => Promise<T>,
 	ms: number,
 ): Promise<T> {
@@ -49,19 +56,27 @@ export function withTimeout<T>(
 
 // Vraagt Gemini om een antwoord. Het eerste model krijgt een tweede kans na een korte pauze,
 // daarna volgen de andere modellen. Andere fouten (bijv. verkeerde key) worden meteen doorgegeven.
+// Met `attemptMs` krijgt elke poging een eigen limiet, met `totalMs` alle pogingen samen.
 export async function generate(
 	params: Omit<GenerateContentParameters, "model">,
+	{
+		models = MODELS,
+		attemptMs = params.config?.tools?.length
+			? TIMEOUT_WITH_TOOLS_MS
+			: TIMEOUT_MS,
+		totalMs = Number.POSITIVE_INFINITY,
+	}: { models?: string[]; attemptMs?: number; totalMs?: number } = {},
 ) {
+	const deadline = Date.now() + totalMs;
 	// biome-ignore lint/suspicious/noExplicitAny: SDK-fouten hebben geen vast type
 	let lastErr: any;
-	for (let i = 0; i < MODELS.length; i++) {
-		const model = MODELS[i];
+	for (let i = 0; i < models.length; i++) {
+		const model = models[i];
 		const attempts = i === 0 ? 2 : 1;
 		for (let attempt = 1; attempt <= attempts; attempt++) {
+			const ms = Math.min(attemptMs, deadline - Date.now());
+			if (lastErr && ms <= 0) throw lastErr; // de tijd is op
 			try {
-				const ms = params.config?.tools?.length
-					? TIMEOUT_WITH_TOOLS_MS
-					: TIMEOUT_MS;
 				return await withTimeout(
 					(signal) =>
 						ai.models.generateContent({

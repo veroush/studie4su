@@ -17,7 +17,7 @@ export function GraduateLoader({ progress, size = 160, showLabel = true }: Gradu
   const clamped = Math.max(0, Math.min(100, progress))
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+    <div className="flex flex-col items-center gap-4">
       <svg
         viewBox={VIEW_BOX}
         width={size}
@@ -40,7 +40,7 @@ export function GraduateLoader({ progress, size = 160, showLabel = true }: Gradu
         {/* Dimmed base — always visible */}
         <g opacity={0.15}>
           {COLOR_PATHS.map((p, i) => (
-            <path key={`dim-${i}`} d={p.d} fill="#000000" />
+            <path key={`dim-${i}`} d={p.d} fill="currentColor" />
           ))}
         </g>
 
@@ -52,7 +52,7 @@ export function GraduateLoader({ progress, size = 160, showLabel = true }: Gradu
         </g>
 
         {/* Outlines — always on top, always fully visible */}
-        <g fill="none" stroke="#000000" strokeWidth={0.5}>
+        <g fill="none" stroke="currentColor" strokeWidth={0.5}>
           {OUTLINE_PATHS.map((d, i) => (
             <path key={`outline-${i}`} d={d} />
           ))}

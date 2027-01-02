@@ -2,15 +2,20 @@ import { useState } from 'react'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useQuery, useQueries } from '@tanstack/react-query'
 import { getSession } from '@/lib/get-session'
-import { Navbar } from '@/components/layout/navbar'
-import { Footer } from '@/components/layout/footer'
-import { TabNav } from '@/components/favorites/tab-nav'
-import { FavCard } from '@/components/favorites/fav-card'
-import { FavCardEvent } from '@/components/favorites/fav-card-event'
-import { EmptyTabState } from '@/components/favorites/empty-tab-state'
-import { SavedBadge } from '@/components/favorites/saved-badge'
-import { PainterScene } from '@/components/favorites/painter-scene'
+import { Heart } from 'lucide-react'
+import { EmptyState } from '@/components/common/empty-state'
 import { LoadingState } from '@/components/common/loading-state'
+import { PageHeader } from '@/components/common/page-header'
+import { SegmentedControl } from '@/components/common/segmented-control'
+import { FavProgramCard } from '@/components/favorites/fav-program-card'
+import { EmptyTabState } from '@/components/favorites/empty-tab-state'
+import { StudiScene } from '@/components/studi/studi-scene'
+import { FavoriteButton } from '@/components/common/favorite-button'
+import { PageShell } from '@/components/layout/page-shell'
+import { EventLinkCard } from '@/components/open-houses/event-link-card'
+import { SchoolCard } from '@/components/schools/school-card'
+import { usePageTitle } from '@/hooks/use-page-title'
+import { pageHead } from '@/lib/page-head'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 export const Route = createFileRoute('/favorites')({
@@ -20,6 +25,7 @@ export const Route = createFileRoute('/favorites')({
       throw redirect({ to: '/login', search: { redirect: '/favorites' } })
     }
   },
+  head: () => pageHead('Mijn favorieten'),
   component: Favorites,
 })
 
@@ -34,14 +40,20 @@ interface FavoritesIds {
 interface SchoolItem {
   id: string
   name: string
-  location?: string | null
-  type?: string | null
+  shortName: string | null
+  type: string
+  location: string | null
+  imageUrl: string | null
+  description: string | null
+  descriptionEn: string | null
+  programs?: unknown[]
 }
 
 interface ProgramItem {
   id: string
   name: string
   cluster?: string | null
+  duration?: string | null
   school?: { name: string } | null
 }
 
@@ -51,6 +63,7 @@ interface OpenHouseItem {
   date: string
   isOnline: boolean
   location?: string | null
+  school?: { name: string; shortName: string | null } | null
 }
 
 async function fetchJson<T>(url: string): Promise<T | null> {
@@ -60,7 +73,8 @@ async function fetchJson<T>(url: string): Promise<T | null> {
 }
 
 function Favorites() {
-  const { t } = useLanguage()
+  const { lang, t } = useLanguage()
+  usePageTitle(`${t('favorites.titlePrefix')} ${t('favorites.titleHighlight')}`)
   const [tab, setTab] = useState<Tab>('schools')
 
   const { data: ids, isLoading: idsLoading } = useQuery({
@@ -68,12 +82,10 @@ function Favorites() {
     queryFn: () => fetchJson<FavoritesIds>('/api/favorites/me'),
   })
 
-  const [removed, setRemoved] = useState<Set<string>>(new Set())
-  const markRemoved = (id: string) => setRemoved((prev) => new Set(prev).add(id))
-
-  const schoolIds = (ids?.schools ?? []).filter((id) => !removed.has(id))
-  const programIds = (ids?.programs ?? []).filter((id) => !removed.has(id))
-  const openhouseIds = (ids?.openhouses ?? []).filter((id) => !removed.has(id))
+  // A heart on this page removes its item from the shared list, so it disappears right away.
+  const schoolIds = ids?.schools ?? []
+  const programIds = ids?.programs ?? []
+  const openhouseIds = ids?.openhouses ?? []
 
   const schoolQueries = useQueries({
     queries: schoolIds.map((id) => ({
@@ -115,111 +127,102 @@ function Favorites() {
     (tab === 'programs' && programQueries.some((q) => q.isLoading)) ||
     (tab === 'openhouses' && openhouseQueries.some((q) => q.isLoading))
 
+  const loaded = !idsLoading && !detailsLoading
+  const listed = { schools, programs, openhouses }[tab].length
+  const loadFailed = loaded && (!ids || (counts[tab] > 0 && listed === 0))
+  const showItems = loaded && !loadFailed
+
   return (
-    <>
-      <Navbar />
-      <main className="min-h-[calc(100vh-128px)] bg-gradient-to-br from-[#f9fafb] to-[rgba(240,253,244,0.5)] px-6 py-12">
-        <div className="mx-auto max-w-[1200px]">
-          <div className="mb-2 flex items-center gap-1.5 text-xs text-[#6b7280]">
-            <a href="/" className="transition-colors hover:text-[#15803d]">Home</a>
-            <span>›</span>
-            <span>{t('favorites.breadcrumb')}</span>
-          </div>
+    <PageShell>
+      <PageHeader
+        title={t('favorites.titlePrefix')}
+        highlight={t('favorites.titleHighlight')}
+        subtitle={t('favorites.subtitle')}
+        illustration={<StudiScene scene="paint" className="h-44 w-44" />}
+        overlap
+      >
+        {ids && (
+          <p className="flex items-center gap-2 font-semibold text-cream">
+            <Heart size={18} className="text-gold" fill="currentColor" aria-hidden="true" />
+            {total} {t('favorites.savedItems')}
+          </p>
+        )}
+      </PageHeader>
 
-          <div className="mb-9 flex items-start justify-between gap-8 max-[960px]:flex-col">
-            <div>
-              <h1 className="font-display mb-3 text-3xl font-bold text-[#111827] sm:text-4xl">
-                {t('favorites.titlePrefix')} <span className="text-[#15803d]">{t('favorites.titleHighlight')}</span>
-              </h1>
-              <p className="text-lg text-[#4b5563]">
-                {t('favorites.subtitle')}
-              </p>
-              {!idsLoading && <SavedBadge count={total} />}
-            </div>
-            <PainterScene />
-          </div>
-
-          <div className="mb-8">
-            <TabNav value={tab} onChange={setTab} counts={counts} />
-          </div>
-
-          {idsLoading && <LoadingState message={t('favorites.loading')} />}
-
-          {!idsLoading && tab === 'schools' && (
-            <>
-              {counts.schools === 0 && <EmptyTabState tab="schools" />}
-              {counts.schools > 0 && detailsLoading && <LoadingState message={t('favorites.loadingSchools')} />}
-              {counts.schools > 0 && !detailsLoading && (
-                schools.length === 0 ? (
-                  <EmptyTabState tab="schools" />
-                ) : (
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {schools.map((school) => (
-                      <FavCard
-                        key={school.id}
-                        variant="school"
-                        item={{ id: school.id, name: school.name, subtitle: school.location, badge: school.type }}
-                        onRemoved={() => markRemoved(school.id)}
-                      />
-                    ))}
-                  </div>
-                )
-              )}
-            </>
-          )}
-
-          {!idsLoading && tab === 'programs' && (
-            <>
-              {counts.programs === 0 && <EmptyTabState tab="programs" />}
-              {counts.programs > 0 && detailsLoading && <LoadingState message={t('favorites.loadingPrograms')} />}
-              {counts.programs > 0 && !detailsLoading && (
-                programs.length === 0 ? (
-                  <EmptyTabState tab="programs" />
-                ) : (
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {programs.map((program) => (
-                      <FavCard
-                        key={program.id}
-                        variant="program"
-                        item={{
-                          id: program.id,
-                          name: program.name,
-                          subtitle: program.school?.name,
-                          badge: program.cluster,
-                        }}
-                        onRemoved={() => markRemoved(program.id)}
-                      />
-                    ))}
-                  </div>
-                )
-              )}
-            </>
-          )}
-
-          {!idsLoading && tab === 'openhouses' && (
-            <>
-              {counts.openhouses === 0 && <EmptyTabState tab="openhouses" />}
-              {counts.openhouses > 0 && detailsLoading && <LoadingState message={t('favorites.loadingOpenHouses')} />}
-              {counts.openhouses > 0 && !detailsLoading && (
-                openhouses.length === 0 ? (
-                  <EmptyTabState tab="openhouses" />
-                ) : (
-                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    {openhouses.map((event) => (
-                      <FavCardEvent
-                        key={event.id}
-                        event={event}
-                        onRemoved={() => markRemoved(event.id)}
-                      />
-                    ))}
-                  </div>
-                )
-              )}
-            </>
-          )}
+      <div className="container-page pb-20 md:pb-28">
+        <div className="relative -mt-12 mb-9 rounded-2xl border border-cream-line bg-white p-3 shadow-lift sm:w-fit sm:p-4">
+          <SegmentedControl
+            ariaLabel={t('favorites.ariaLabel')}
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'schools', label: t('favorites.tabSchools'), count: counts.schools },
+              { value: 'programs', label: t('favorites.tabPrograms'), count: counts.programs },
+              { value: 'openhouses', label: t('favorites.tabOpenHouses'), count: counts.openhouses },
+            ]}
+          />
         </div>
-      </main>
-      <Footer />
-    </>
+
+        {!loaded && <LoadingState variant="light" message={t('favorites.loading')} />}
+        {loadFailed && (
+          <EmptyState variant="light" scene="unplugged" title={t('favorites.loadError')} description={t('common.tryAgainLater')} />
+        )}
+
+        {showItems && tab === 'schools' && (
+          schools.length === 0 ? (
+            <EmptyTabState tab="schools" />
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {schools.map((school) => (
+                <SchoolCard
+                  key={school.id}
+                  school={{
+                    id: school.id,
+                    name: school.name,
+                    shortName: school.shortName,
+                    type: school.type,
+                    location: school.location,
+                    imageUrl: school.imageUrl,
+                    programCount: school.programs?.length,
+                  }}
+                  description={
+                    (lang === 'en' ? school.descriptionEn || school.description : school.description) ?? undefined
+                  }
+                />
+              ))}
+            </div>
+          )
+        )}
+
+        {showItems && tab === 'programs' && (
+          programs.length === 0 ? (
+            <EmptyTabState tab="programs" />
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {programs.map((program) => (
+                <FavProgramCard key={program.id} program={program} />
+              ))}
+            </div>
+          )
+        )}
+
+        {showItems && tab === 'openhouses' && (
+          openhouses.length === 0 ? (
+            <EmptyTabState tab="openhouses" />
+          ) : (
+            <div className="grid gap-5 lg:grid-cols-2">
+              {openhouses.map((event) => (
+                <EventLinkCard
+                  key={event.id}
+                  event={event}
+                  title={event.school?.shortName ?? event.school?.name ?? event.title}
+                  action={<FavoriteButton type="openhouse" itemId={event.id} variant="inline" />}
+                />
+              ))}
+            </div>
+          )
+        )}
+      </div>
+    </PageShell>
   )
 }

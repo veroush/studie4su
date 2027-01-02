@@ -16,7 +16,7 @@ function getStrength(password: string, labels: string[]): { score: number; label
   return { score, label: labels[score] }
 }
 
-const barColors = ['bg-[#dc2626]', 'bg-[#dc2626]', 'bg-[#e5b800]', 'bg-[#2fa84f]', 'bg-[#1f7a38]']
+const barColors = ['bg-[#d9503f]', 'bg-[#d9503f]', 'bg-gold', 'bg-[#4aa574]', 'bg-green']
 
 export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) {
   const { t } = useLanguage()
@@ -32,10 +32,10 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
   if (password.length === 0) return null
 
   return (
-    <div role="status" className="mt-1.5 flex items-center gap-2 text-xs text-[#6b7280]">
-      <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-[#e5e7eb]">
+    <div role="status" className="mt-2 flex items-center gap-3 text-sm">
+      <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-current/15">
         <div
-          className={`h-full rounded-full transition-all ${barColors[score]}`}
+          className={`h-full rounded-full transition-[width,background-color] duration-250 ${barColors[score]}`}
           style={{ width: `${(score / 4) * 100}%` }}
         />
       </div>

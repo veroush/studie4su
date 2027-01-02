@@ -191,13 +191,13 @@ function RouteComponent() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={activity}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
-                  <XAxis dataKey="date" tickFormatter={formatDate} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#eef2ef" vertical={false} />
+                  <XAxis dataKey="date" tickFormatter={formatDate} tick={{ fontSize: 12, fill: '#56695f' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#56695f' }} axisLine={false} tickLine={false} />
                   <Tooltip labelFormatter={(label) => formatDate(String(label))} />
                   <Legend />
-                  <Line type="monotone" dataKey="visits" name="Visits" stroke="#16a34a" strokeWidth={2} dot={false} />
-                  <Line type="monotone" dataKey="favorites" name="Favorites" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="visits" name="Visits" stroke="#2d7a4f" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="favorites" name="Favorites" stroke="#e8b84b" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}

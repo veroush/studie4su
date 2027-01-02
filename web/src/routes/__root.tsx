@@ -2,6 +2,7 @@ import {
   HeadContent,
   Scripts,
   createRootRouteWithContext,
+  useRouteContext,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
@@ -10,6 +11,7 @@ import { useEffect } from 'react'
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 import { LanguageProvider } from '@/lib/i18n/language-context'
+import { ToastHost } from '@/components/common/toast'
 import { ScrollProgress } from '@/components/common/scroll-progress'
 import { ChatWidget } from '@/components/ai/chat-widget'
 
@@ -17,6 +19,7 @@ import appCss from '../styles.css?url'
 
 import type { QueryClient } from '@tanstack/react-query'
 import { getSession } from '@/lib/get-session'
+import { seedSession } from '@/lib/session-cache'
 
 type SessionData = Awaited<ReturnType<typeof getSession>>
 
@@ -40,10 +43,32 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: 'Studie4SU: vind jouw studie in Suriname',
+      },
+      {
+        name: 'description',
+        content:
+          'Vergelijk scholen en opleidingen in Suriname, bekijk open dagen en doe de gratis Studi Quiz.',
+      },
+      {
+        name: 'theme-color',
+        content: '#0d2b1f',
       },
     ],
     links: [
+      {
+        rel: 'icon',
+        href: '/favicon.ico',
+        sizes: 'any',
+      },
+      {
+        rel: 'apple-touch-icon',
+        href: '/logo192.png',
+      },
+      {
+        rel: 'manifest',
+        href: '/manifest.json',
+      },
       {
         rel: 'stylesheet',
         href: appCss,
@@ -66,6 +91,14 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   shellComponent: RootDocument,
 })
 
+// The server already looked up the session for this page, so the first click doesn't have to.
+function SessionSeed() {
+  const { session } = useRouteContext({ from: '__root__' })
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the session the page was loaded with
+  useEffect(() => seedSession(session), [])
+  return null
+}
+
 function VisitPing() {
   useEffect(() => {
     fetch('/api/track/pageview', {
@@ -79,15 +112,17 @@ function VisitPing() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="nl">
       <head>
         <HeadContent />
       </head>
       <body>
         <LanguageProvider>
           {children}
+          <SessionSeed />
           <VisitPing />
           <ScrollProgress />
+          <ToastHost />
           <ChatWidget />
         <TanStackDevtools
           config={{

@@ -1,111 +1,122 @@
-import { Building2, GraduationCap, X } from 'lucide-react'
-
-interface CompareProgram {
-  id: string
-  name: string
-  school: string
-  duration?: string | null
-  levelRequired?: string | null
-  tuitionCost?: string | null
-  careers?: string | null
-}
+import { X } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { useLanguage } from '@/lib/i18n/language-context'
+import type { CompareProgram } from './types'
 
 interface ComparisonTableProps {
   programs: CompareProgram[]
   onRemove: (id: string) => void
+  /** Set while a fourth program waits for a place: "remove" then means "replace". */
+  replacing?: boolean
 }
 
 const ROWS: { key: keyof CompareProgram; label: string }[] = [
-  { key: 'duration', label: 'Duur' },
-  { key: 'levelRequired', label: 'Toelatingsniveau' },
-  { key: 'tuitionCost', label: 'Collegegeld' },
-  { key: 'careers', label: 'Carrièremogelijkheden' },
+  { key: 'duration', label: 'compare.duration' },
+  { key: 'levelRequired', label: 'compare.level' },
+  { key: 'tuitionCost', label: 'compare.tuition' },
+  { key: 'careers', label: 'compare.careers' },
 ]
 
-function cellValue(program: CompareProgram, key: keyof CompareProgram) {
-  const val = program[key]
-  if (key === 'tuitionCost') {
-    if (!val || val === '0') {
-      return <span className="inline-block bg-green-100 text-green-800 text-xs font-semibold rounded-full px-2.5 py-1">Gratis</span>
-    }
-    return <span>{val}</span>
-  }
-  if (key === 'careers') {
-    if (!val) return <span className="text-gray-400">—</span>
-    const items = String(val).split(/[,;|]/).map((s) => s.trim()).filter(Boolean)
-    return (
-      <div className="flex flex-wrap gap-1.5">
-        {items.slice(0, 4).map((c) => (
-          <span key={c} className="text-xs bg-green-100 text-green-800 rounded-full px-2.5 py-1">{c}</span>
-        ))}
-        {items.length > 4 && (
-          <span className="text-xs bg-gray-100 text-gray-500 rounded-full px-2.5 py-1">+{items.length - 4}</span>
-        )}
-      </div>
-    )
-  }
-  return val ? <span>{val}</span> : <span className="text-gray-400">—</span>
+function DiffersLabel() {
+  const { t } = useLanguage()
+  return (
+    <span className="rounded-full bg-gold px-2 py-0.5 text-xs font-semibold text-forest">{t('compare.differs')}</span>
+  )
 }
 
-export function ComparisonTable({ programs, onRemove }: ComparisonTableProps) {
+function CellValue({ program, field }: { program: CompareProgram; field: keyof CompareProgram }) {
+  const { t } = useLanguage()
+  const value = program[field]
+  if (field === 'tuitionCost') return <>{!value || value === '0' ? t('compare.free') : value}</>
+  if (!value) return <span className="text-ink-muted">—</span>
+  if (field === 'careers') {
+    const items = value.split(/[,;|]/).map((s) => s.trim()).filter(Boolean)
+    return (
+      <ul className="flex flex-col gap-1.5">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    )
+  }
+  return <>{value}</>
+}
+
+// One table for every screen. On phones each property gets its own full-width
+// heading row, so the programs stay side by side and can really be compared.
+export function ComparisonTable({ programs, onRemove, replacing = false }: ComparisonTableProps) {
+  const { t, lang } = useLanguage()
   return (
-    <table className="w-full border-collapse">
+    <table lang={lang === 'en' ? undefined : 'nl'} className="w-full table-fixed border-separate border-spacing-0 rounded-2xl border border-cream-line bg-white text-ink">
       <thead>
-        <tr className="bg-gradient-to-r from-[#16a34a] to-[#15803d]">
-          <th scope="col" className="w-[140px]" />
+        <tr>
+          <th scope="col" className="sticky top-[69px] z-10 w-44 rounded-tl-[15px] bg-forest max-md:hidden">
+            <span className="sr-only">{t('compare.property')}</span>
+          </th>
           {programs.map((program) => (
-            <th scope="col" key={program.id} className="text-center p-5 align-top">
-              <div className="flex flex-col items-center gap-2">
-                <div className="w-13 h-13 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                  <GraduationCap size={22} className="text-white" />
-                </div>
-                <div className="font-display text-sm font-semibold text-white text-center leading-tight">
+            <th
+              scope="col"
+              key={program.id}
+              className="sticky top-[69px] z-10 border-l border-white/10 bg-forest px-2 py-3 text-left align-top font-normal text-cream [--focus:var(--color-gold)] first:border-l-0 last:rounded-tr-[15px] max-md:nth-2:rounded-tl-[15px] max-md:nth-2:border-l-0 md:p-6"
+            >
+              <div className="flex h-full flex-col gap-1">
+                <Link
+                  to="/programs/$programId"
+                  params={{ programId: program.id }}
+                  className="line-clamp-4 hyphens-auto font-display text-sm font-bold leading-snug underline-offset-4 [overflow-wrap:anywhere] hover:underline md:text-card"
+                >
                   {program.name}
-                </div>
-                <div className="flex items-center gap-1 text-xs text-white/75">
-                  <Building2 size={11} />
-                  {program.school}
-                </div>
+                </Link>
+                <span className="text-xs text-sage md:text-sm">{program.school}</span>
                 <button
                   type="button"
                   onClick={() => onRemove(program.id)}
-                  aria-label={`Verwijder ${program.name}`}
-                  className="inline-flex items-center gap-1 bg-white/20 hover:bg-white/35 text-white text-xs rounded-md px-2.5 py-1 mt-1.5 transition-colors"
+                  aria-label={`${t(replacing ? 'compare.replaceShort' : 'compare.removeShort')}: ${program.name}`}
+                  className={`mt-1.5 inline-flex min-h-8 w-fit items-center gap-1 rounded-md text-xs font-semibold transition-colors duration-150 pointer-coarse:min-h-11 md:text-sm ${
+                    replacing ? 'bg-gold px-3 text-forest hover:bg-gold-light' : 'text-gold hover:text-gold-light'
+                  }`}
                 >
-                  <X size={12} />
-                  Verwijder
+                  {!replacing && <X size={15} aria-hidden="true" />}
+                  {t(replacing ? 'compare.replaceShort' : 'compare.removeShort')}
                 </button>
               </div>
             </th>
           ))}
         </tr>
       </thead>
-      <tbody>
-        {ROWS.map((row) => {
-          const vals = programs.map((p) => p[row.key])
-          const differs = !vals.every((v) => v === vals[0])
-          return (
-            <tr key={row.key}>
-              <th
-                scope="row"
-                className="text-left text-xs font-semibold uppercase tracking-wide text-gray-500 whitespace-nowrap bg-gray-50 p-4 border-t border-gray-100"
-              >
-                {row.label}
+      {ROWS.map((row) => {
+        const differs = programs.some((p) => (p[row.key] ?? '') !== (programs[0][row.key] ?? ''))
+        return (
+          <tbody key={row.key}>
+            <tr className="md:hidden">
+              <th scope="colgroup" colSpan={programs.length} className="border-t border-cream-line bg-green-tint px-2 py-2 text-left">
+                <span className="flex items-center justify-between gap-2 text-sm font-semibold text-green-deep">
+                  {t(row.label)}
+                  {differs && <DiffersLabel />}
+                </span>
+              </th>
+            </tr>
+            <tr>
+              <th scope="row" className="border-t border-cream-line p-6 text-left align-top font-semibold text-green-deep max-md:hidden">
+                <span className="flex flex-col items-start gap-2">
+                  {t(row.label)}
+                  {differs && <DiffersLabel />}
+                </span>
               </th>
               {programs.map((program) => (
                 <td
                   key={program.id}
-                  className={`p-4 align-top text-sm text-gray-900 border-t border-gray-100 text-center ${
-                    differs ? 'bg-[#e8b84b]/[0.06]' : ''
+                  className={`hyphens-auto border-l border-t border-cream-line px-2 py-3 align-top text-[0.8125rem] leading-normal [overflow-wrap:anywhere] max-md:border-t-0 max-md:nth-2:border-l-0 md:p-6 md:text-base md:leading-relaxed ${
+                    differs ? 'md:bg-gold-tint/50' : ''
                   }`}
                 >
-                  {cellValue(program, row.key)}
+                  <CellValue program={program} field={row.key} />
                 </td>
               ))}
             </tr>
-          )
-        })}
-      </tbody>
+          </tbody>
+        )
+      })}
     </table>
   )
 }

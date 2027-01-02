@@ -1,16 +1,51 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouteContext } from '@tanstack/react-router'
+import { Logo } from '@/components/common/logo'
 import { useLanguage } from '@/lib/i18n/language-context'
+
+const LINK = 'inline-flex min-h-8 items-center text-white/75 underline-offset-4 transition-colors duration-150 hover:text-gold hover:underline'
 
 export function Footer() {
   const { t } = useLanguage()
+  const { session } = useRouteContext({ from: '__root__' })
   return (
-    <footer className="bg-[#0d2b1f] text-white/55 text-center py-7 px-6 text-sm border-t border-[#e8b84b]/15">
-      <p>
-        © {new Date().getFullYear()}{' '}
-        <Link to="/" className="text-[#e8b84b] hover:underline">Studie4SU</Link>
-        {' '}— {t('footer.tagline')} •{' '}
-        <Link to="/about" className="text-[#e8b84b] hover:underline">{t('footer.about')}</Link>
-      </p>
+    <footer data-fi-cover="" className="surface-dark relative border-t border-gold/20 text-sm">
+      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 md:grid-cols-[2fr_1fr_1fr] md:py-14">
+        <div className="sm:col-span-2 md:col-span-1">
+          <Logo />
+          <p className="mt-3 max-w-xs leading-relaxed text-sage">{t('footer.tagline')}</p>
+        </div>
+
+        <nav aria-label={t('footer.discover')}>
+          <h2 className="font-display text-lg font-bold text-cream">{t('footer.discover')}</h2>
+          <ul className="mt-3 flex flex-col gap-1">
+            <li><Link to="/schools" className={LINK}>{t('nav.schools')}</Link></li>
+            <li><Link to="/program-compare" className={LINK}>{t('nav.compare')}</Link></li>
+            <li><Link to="/open-houses" className={LINK}>{t('nav.openHouses')}</Link></li>
+            <li><Link to="/quiz" className={LINK}>{t('nav.quiz')}</Link></li>
+          </ul>
+        </nav>
+
+        <nav aria-label="Studie4SU">
+          <h2 className="font-display text-lg font-bold text-cream">Studie4SU</h2>
+          <ul className="mt-3 flex flex-col gap-1">
+            <li><Link to="/about" className={LINK}>{t('nav.about')}</Link></li>
+            {session?.user ? (
+              <>
+                <li><Link to="/favorites" className={LINK}>{t('nav.favorites')}</Link></li>
+                <li><Link to="/settings" className={LINK}>{t('nav.settings')}</Link></li>
+              </>
+            ) : (
+              <li><Link to="/login" className={LINK}>{t('nav.login')}</Link></li>
+            )}
+          </ul>
+        </nav>
+      </div>
+
+      <div className="border-t border-white/10">
+        <p className="container-page py-5 text-sage">
+          © {new Date().getFullYear()} Studie4SU. {t('footer.rights')}.
+        </p>
+      </div>
     </footer>
   )
 }

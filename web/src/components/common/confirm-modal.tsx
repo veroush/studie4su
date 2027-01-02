@@ -1,59 +1,85 @@
+import { useEffect, useId, useRef } from 'react'
+import { useLanguage } from '@/lib/i18n/language-context'
+import { Button } from './button'
+
 interface ConfirmModalProps {
   open: boolean
   title: string
   description?: string
-  confirmLabel?: string
+  confirmLabel: string
   cancelLabel?: string
   onConfirm: () => void
   onCancel: () => void
+  /** Escape key. Defaults to onCancel; set it when cancel does more than close. */
+  onDismiss?: () => void
   destructive?: boolean
+  confirmDisabled?: boolean
+  children?: React.ReactNode
 }
 
 export function ConfirmModal({
   open,
   title,
   description,
-  confirmLabel = 'Bevestigen',
-  cancelLabel = 'Annuleren',
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   onCancel,
+  onDismiss = onCancel,
   destructive = false,
+  confirmDisabled = false,
+  children,
 }: ConfirmModalProps) {
+  const { t } = useLanguage()
+  const titleId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const dismiss = useRef(onDismiss)
+  dismiss.current = onDismiss
+
+  useEffect(() => {
+    if (!open) return
+    const before = document.activeElement as HTMLElement | null
+    panelRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismiss.current()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      before?.focus?.()
+    }
+  }, [open])
+
   if (!open) return null
 
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-      className="fixed inset-0 z-[600] flex items-center justify-center bg-black/60 backdrop-blur-sm p-5"
-    >
-      <div className="bg-white rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl">
-        <h2 id="confirm-modal-title" className="font-display text-xl font-bold text-gray-900 mb-2.5">
+    <div className="fixed inset-0 z-[600] flex animate-[fadeIn_.15s_ease] items-center justify-center bg-forest/75 p-5">
+      <div
+        ref={panelRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="surface-white w-full max-w-md rounded-2xl p-7 shadow-overlay outline-none"
+      >
+        <h2 id={titleId} className="font-display text-2xl font-bold">
           {title}
         </h2>
-        {description && <p className="text-sm text-gray-600 mb-6 leading-relaxed">{description}</p>}
+        {description && <p className="mt-2 leading-relaxed text-ink-muted">{description}</p>}
+        {children && <div className="mt-5">{children}</div>}
 
-        <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row-reverse">
+          <Button
+            variant={destructive ? 'danger' : 'green'}
             onClick={onConfirm}
-            data-destructive={destructive}
-            className={
-              destructive
-                ? 'py-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors'
-                : 'py-3 rounded-lg bg-gradient-to-r from-[#2d7a4f] to-[#1e5c3a] hover:opacity-90 text-white text-sm font-semibold transition-opacity'
-            }
+            disabled={confirmDisabled}
+            className="sm:flex-1"
           >
             {confirmLabel}
-          </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="py-2.5 rounded-lg border-2 border-gray-200 text-gray-600 text-sm font-medium hover:border-[#15803d]/40 hover:text-[#15803d] transition-colors"
-          >
-            {cancelLabel}
-          </button>
+          </Button>
+          <Button variant="outline" onClick={onCancel} className="sm:flex-1">
+            {cancelLabel ?? t('common.cancel')}
+          </Button>
         </div>
       </div>
     </div>

@@ -1,35 +1,21 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Navbar } from '@/components/layout/navbar'
-import { Footer } from '@/components/layout/footer'
+import { SectionHeader } from '@/components/common/section-header'
+import { PageShell } from '@/components/layout/page-shell'
 import { AboutHero } from '@/components/about/about-hero'
 import { TeamMemberCard } from '@/components/about/team-member-card'
+import { usePageTitle } from '@/hooks/use-page-title'
 import { useLanguage } from '@/lib/i18n/language-context'
+import { pageHead } from '@/lib/page-head'
+import { type AboutContent, aboutQuery } from '@/lib/queries'
 
-export const Route = createFileRoute('/about/')({ component: About })
-
-interface TeamMember {
-  name: string
-  role: string
-  roleEn?: string
-  bio: string
-  bioEn?: string
-  image: string
-}
-
-interface AboutContent {
-  hero: {
-    p1: string
-    p2: string
-    p3: string
-    p4: string
-    p1En?: string
-    p2En?: string
-    p3En?: string
-    p4En?: string
-  }
-  team: TeamMember[]
-}
+export const Route = createFileRoute('/about/')({
+  head: () => pageHead('Over ons', 'Waarom vier studenten Studie4SU bouwden, en wie zij zijn.'),
+  loader: ({ context: { queryClient } }) => {
+    if (typeof window !== 'undefined') void queryClient.prefetchQuery(aboutQuery)
+  },
+  component: About,
+})
 
 // Same static NL copy v1 shipped with — used if AdminSettings.aboutUs
 // hasn't been seeded yet, mirroring the fallback v1's about.js had.
@@ -86,15 +72,8 @@ const FALLBACK: AboutContent = {
 
 function About() {
   const { t, lang } = useLanguage()
-  const { data } = useQuery({
-    queryKey: ['about'],
-    queryFn: async (): Promise<AboutContent> => {
-      const res = await fetch('/api/about')
-      if (!res.ok) throw new Error('About content not found')
-      return res.json()
-    },
-    retry: false,
-  })
+  usePageTitle(t('about.label'))
+  const { data } = useQuery(aboutQuery)
 
   const content = data ?? FALLBACK
 
@@ -109,29 +88,19 @@ function About() {
       : [content.hero.p1, content.hero.p2, content.hero.p3, content.hero.p4]
 
   return (
-    <div>
-      <Navbar />
+    <PageShell surface="dark">
+      <AboutHero heading={t('about.heading')} paragraphs={paragraphs} />
 
-      <main className="bg-[radial-gradient(circle_at_top,#103326,#071610_65%)] text-[#f6f6ee]">
-        <AboutHero
-          label={t('about.label')}
-          heading={t('about.heading')}
-          paragraphs={paragraphs}
-        />
-
-        <section className="pb-20">
-          <div className="max-w-[1200px] mx-auto px-6">
-            <h2 className="font-display text-[clamp(1.5rem,3vw,2.4rem)] mb-8">
-              {t('about.teamHeading')}
-            </h2>
+      <section className="surface-light section-y">
+        <div className="container-page">
+          <SectionHeader heading={t('about.teamHeading')} variant="light" />
+          <div className="mt-10 grid gap-6 lg:grid-cols-2">
             {content.team.map((member) => (
               <TeamMemberCard key={member.name} member={member} />
             ))}
           </div>
-        </section>
-      </main>
-
-      <Footer />
-    </div>
+        </div>
+      </section>
+    </PageShell>
   )
 }

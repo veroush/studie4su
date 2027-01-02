@@ -43,8 +43,8 @@
   font-weight: 500;
 }
 
-.action-btn-save { color: var(--admin-green-600); border-color: #bbf7d0; display: none; }
-.action-btn-save:hover { background: #f0fdf4; border-color: var(--admin-green-600); }
+.action-btn-save { color: var(--admin-green-600); border-color: rgb(45 122 79 / 0.35); display: none; }
+.action-btn-save:hover { background: var(--admin-green-50); border-color: var(--admin-green-600); }
 .action-btn-save.visible { display: flex; }
 .action-btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
 

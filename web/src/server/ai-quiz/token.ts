@@ -3,20 +3,23 @@
 // De browser kan het token lezen (base64) maar niet aanpassen zonder dat de handtekening breekt.
 // Het token is gebonden aan de ingelogde gebruiker en verloopt na 45 minuten zonder activiteit.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import type { Lang, Profile } from "./engine";
-import type { Pending } from "./templates";
+import type { Progress } from "./belief";
 
-export type QuizState = {
-	v: 1;
+/** Alleen vraag-id's en antwoorden, nooit vraagteksten of wat de leerling zelf typte. */
+export type QuizState = Progress & {
+	v: 2;
 	uid: string;
-	lang: Lang;
 	iat: number;
 	exp: number;
-	answered: number;
-	profile: Profile;
-	asked: string[];
-	history: { q: string; a: string }[];
-	pending: Pending | null;
+	/** De vraag die nu openstaat (LEVEL_ID voor vraag 1), of null als er geraden is. */
+	pending: string | null;
+	/** Bij vraag 1: het niveau per optie (o1, o2, ...). */
+	levels?: number[];
+	/** De opleiding die nu als gok op het scherm staat. */
+	guess: string | null;
+	guesses: number;
+	/** Bij hoeveel antwoorden de laatste gok was. */
+	guessedAt: number | null;
 };
 
 export const TOKEN_TTL_MS = 45 * 60 * 1000;
@@ -42,7 +45,7 @@ export function signState(
 	state: Omit<QuizState, "iat" | "exp" | "v">,
 	now = Date.now(),
 ): string {
-	const full: QuizState = { ...state, v: 1, iat: now, exp: now + TOKEN_TTL_MS };
+	const full: QuizState = { ...state, v: 2, iat: now, exp: now + TOKEN_TTL_MS };
 	const payload = Buffer.from(JSON.stringify(full)).toString("base64url");
 	return `${payload}.${mac(payload)}`;
 }
@@ -66,7 +69,7 @@ export function verifyState(
 			Buffer.from(payload, "base64url").toString("utf8"),
 		) as QuizState;
 		if (
-			state?.v !== 1 ||
+			state?.v !== 2 ||
 			state.uid !== uid ||
 			typeof state.exp !== "number" ||
 			state.exp < now

@@ -1,24 +1,31 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { AuthLayout } from '../components/auth/auth-layout'
 import { AuthForm } from '../components/auth/auth-form'
 import { authClient } from '../lib/auth-client'
 import { useLanguage } from '../lib/i18n/language-context'
+import { usePageTitle } from '../hooks/use-page-title'
+import { pageHead } from '../lib/page-head'
 
 type AuthMode = 'login' | 'register'
 
 export const Route = createFileRoute('/login')({
+  head: () => pageHead('Inloggen'),
   component: Login,
-  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
-    redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
+  validateSearch: (search: Record<string, unknown>): { redirect?: string; mode?: 'register' } => ({
+    mode: search.mode === 'register' ? 'register' : undefined,
+    // Only paths on this site: '/x' is fine, '//other.site' and full URLs are not.
+    redirect:
+      typeof search.redirect === 'string' && /^\/(?![/\\])/.test(search.redirect) ? search.redirect : undefined,
   }),
 })
 
 function Login() {
-  const { redirect } = Route.useSearch()
-  const navigate = useNavigate()
+  const { redirect, mode: initialMode } = Route.useSearch()
+  const router = useRouter()
   const { t } = useLanguage()
-  const [mode, setMode] = useState<AuthMode>('login')
+  const [mode, setMode] = useState<AuthMode>(initialMode ?? 'login')
+  usePageTitle(mode === 'login' ? t('auth.loginButton') : t('auth.registerButton'))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,6 +40,11 @@ function Login() {
       book: t('auth.registerQuoteBook'),
       author: t('auth.registerQuoteAuthor'),
     },
+  }
+
+  function handleModeChange(next: AuthMode) {
+    setError(null)
+    setMode(next)
   }
 
   function resolveDestination(role?: string) {
@@ -57,7 +69,7 @@ function Login() {
         return
       }
 
-      navigate({ to: resolveDestination(data?.user?.role) })
+      router.history.push(resolveDestination(data?.user?.role))
       return
     }
 
@@ -80,12 +92,16 @@ function Login() {
 
     // New sign-ups always default to role "student" (see auth.ts additionalFields),
     // so this never resolves to /admin/dashboard for a fresh registration.
-    navigate({ to: resolveDestination(data?.user?.role) })
+    router.history.push(resolveDestination(data?.user?.role))
   }
 
   return (
-    <AuthLayout quote={quotes[mode]}>
-      <AuthForm mode={mode} onModeChange={setMode} onSubmit={handleSubmit} pending={pending} error={error} />
+    <AuthLayout
+      title={mode === 'login' ? t('auth.loginWelcome') : t('auth.registerWelcome')}
+      subtitle={mode === 'login' ? t('auth.loginSubtitle') : t('auth.registerSubtitle')}
+      quote={quotes[mode]}
+    >
+      <AuthForm mode={mode} onModeChange={handleModeChange} onSubmit={handleSubmit} pending={pending} error={error} />
     </AuthLayout>
   )
 }

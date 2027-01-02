@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
-interface BreadcrumbItem {
+export interface BreadcrumbItem {
   label: string
   to?: string
   params?: Record<string, string>
@@ -14,18 +14,26 @@ interface BreadcrumbProps {
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
   return (
     <nav aria-label="Breadcrumb" className={className}>
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-white/65">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-sage">
         {items.map((item, i) => (
-          <li key={item.label} className="flex items-center gap-1.5">
+          <li key={item.label} className={`flex items-center gap-2 ${item.to ? '' : 'max-sm:hidden'}`}>
+            {i > 0 && (
+              <span aria-hidden="true" className="text-white/30">
+                /
+              </span>
+            )}
             {item.to ? (
-              <Link to={item.to} params={item.params} className="hover:text-white/90 transition-colors">
+              <Link
+                to={item.to}
+                params={item.params}
+                className="underline-offset-4 transition-colors duration-150 hover:text-gold hover:underline"
+              >
                 {item.label}
               </Link>
             ) : (
-              <span className="text-white/90">{item.label}</span>
-            )}
-            {i < items.length - 1 && (
-              <span aria-hidden="true" className="text-white/30">/</span>
+              <span aria-current="page" className="text-cream">
+                {item.label}
+              </span>
             )}
           </li>
         ))}
