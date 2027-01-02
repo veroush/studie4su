@@ -20,6 +20,7 @@ interface OpenHouseApi {
 interface CalendarViewProps {
   events: OpenHouseApi[]
   isFavorited: (id: string) => boolean
+  getCalendarUrl: (event: OpenHouseApi) => string
   onRegisterToggle: (event: OpenHouseApi) => void
   onFavoriteToggle: (id: string, favorited: boolean) => void
 }
@@ -35,7 +36,7 @@ function groupByMonth(events: OpenHouseApi[]) {
   return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b))
 }
 
-export function CalendarView({ events, isFavorited, onRegisterToggle, onFavoriteToggle }: CalendarViewProps) {
+export function CalendarView({ events, isFavorited, getCalendarUrl, onRegisterToggle, onFavoriteToggle }: CalendarViewProps) {
   const { lang } = useLanguage()
   const months = translations[lang].openHouses.months
   const grouped = groupByMonth(events)
@@ -50,6 +51,7 @@ export function CalendarView({ events, isFavorited, onRegisterToggle, onFavorite
             monthLabel={`${months[month - 1]} ${year}`}
             events={monthEvents}
             isFavorited={isFavorited}
+            getCalendarUrl={getCalendarUrl}
             onRegisterToggle={onRegisterToggle}
             onFavoriteToggle={onFavoriteToggle}
           />

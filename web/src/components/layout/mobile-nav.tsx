@@ -5,7 +5,7 @@ interface MobileNavProps {
   open: boolean
   onClose: () => void
   links: { to: string; label: string }[]
-  session: { user: { name: string } } | null | undefined
+  session: { user: { name: string; role?: string | null } } | null | undefined
 }
 
 export function MobileNav({ open, onClose, links, session }: MobileNavProps) {
@@ -42,6 +42,11 @@ export function MobileNav({ open, onClose, links, session }: MobileNavProps) {
 
       {session?.user ? (
         <>
+          {session.user.role === 'admin' && (
+            <Link to="/admin/dashboard" onClick={onClose} className="py-2.5 text-[0.95rem] font-semibold text-[var(--gold)]">
+              Admin View
+            </Link>
+          )}
           <Link to="/favorites" onClick={onClose} className="py-2.5 text-[0.95rem] font-medium text-white/80">
             {t('nav.favorites')}
           </Link>

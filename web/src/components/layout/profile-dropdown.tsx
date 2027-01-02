@@ -13,9 +13,11 @@ interface ProfileDropdownProps {
     image?: string | null
     platformAlerts?: boolean
   }
+  /** Hides the name on phones and tablets, where the admin switch needs the space. */
+  compact?: boolean
 }
 
-export function ProfileDropdown({ user }: ProfileDropdownProps) {
+export function ProfileDropdown({ user, compact = false }: ProfileDropdownProps) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [alertsEnabled, setAlertsEnabled] = useState(user.platformAlerts ?? true)
@@ -51,7 +53,7 @@ export function ProfileDropdown({ user }: ProfileDropdownProps) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label="Open profile menu"
-        className="flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.08] py-[5px] pl-[5px] pr-3.5 text-sm font-medium text-white transition-colors hover:border-[rgba(232,184,75,0.4)] hover:bg-white/[0.12]"
+        className={`flex items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.08] py-[5px] pl-[5px] text-sm font-medium text-white transition-colors hover:border-[rgba(232,184,75,0.4)] hover:bg-white/[0.12] ${compact ? 'pr-[5px] lg:pr-3.5' : 'pr-3.5'}`}
       >
         <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[var(--gold)] bg-[rgba(232,184,75,0.2)] text-[var(--gold)]">
           {user.image ? (
@@ -60,7 +62,7 @@ export function ProfileDropdown({ user }: ProfileDropdownProps) {
             <AvatarIcon size={15} />
           )}
         </span>
-        <span>{user.name}</span>
+        <span className={compact ? 'max-lg:hidden' : undefined}>{user.name}</span>
       </button>
 
       {open && (

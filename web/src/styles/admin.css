@@ -63,6 +63,9 @@
 .user-info svg { width: 16px; height: 16px; color: var(--admin-gray-500); }
 .user-name { font-weight: 500; }
 @media (max-width: 640px) { .user-name { display: none; } }
+.admin-shell .btn-view-switch { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: var(--admin-green-600); color: var(--admin-white); border: 1px solid var(--admin-green-600); border-radius: 8px; font-size: var(--admin-text-sm); font-weight: 500; white-space: nowrap; transition: background-color var(--admin-transition); }
+.admin-shell .btn-view-switch:hover { background: var(--admin-green-700); }
+.btn-view-switch svg { width: 16px; height: 16px; flex-shrink: 0; }
 .btn-logout { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: var(--admin-gray-100); color: var(--admin-gray-700); border: 1px solid var(--admin-gray-300); border-radius: 8px; font-size: var(--admin-text-sm); font-weight: 500; cursor: pointer; transition: background-color var(--admin-transition); }
 .btn-logout:hover { background: var(--admin-gray-200); }
 .btn-logout svg { width: 16px; height: 16px; }
@@ -139,6 +142,7 @@
 
 /* RESPONSIVE */
 @media (max-width: 1200px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .user-info { display: none; } }
 @media (max-width: 1024px) { .charts-grid, .bottom-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .sidebar { transform: translateX(-100%); transition: transform 300ms ease; z-index: 40; }
@@ -147,7 +151,9 @@
   .mobile-menu-btn { display: flex; }
   .content-area { padding: 16px; }
   .stats-grid { grid-template-columns: 1fr; }
-  .top-bar { padding: 0 16px 0 56px; }
+  .top-bar { padding: 0 16px; gap: 12px; }
+  .header-actions { flex-shrink: 0; }
+  .btn-view-switch span, .btn-logout span { display: none; }
 }
 
 /* ── SHARED CRUD PAGE CHROME (used by Schools, Programs, Users, etc.) ── */

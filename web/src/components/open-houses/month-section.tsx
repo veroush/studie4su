@@ -19,11 +19,12 @@ interface MonthSectionProps {
   monthLabel: string
   events: OpenHouseApi[]
   isFavorited: (id: string) => boolean
+  getCalendarUrl: (event: OpenHouseApi) => string
   onRegisterToggle: (event: OpenHouseApi) => void
   onFavoriteToggle: (id: string, favorited: boolean) => void
 }
 
-export function MonthSection({ monthLabel, events, isFavorited, onRegisterToggle, onFavoriteToggle }: MonthSectionProps) {
+export function MonthSection({ monthLabel, events, isFavorited, getCalendarUrl, onRegisterToggle, onFavoriteToggle }: MonthSectionProps) {
   return (
     <div className="rounded-2xl bg-white p-6 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.1),0_4px_6px_-2px_rgba(0,0,0,0.05)]">
       <div className="mb-6 flex items-center gap-3">
@@ -46,6 +47,7 @@ export function MonthSection({ monthLabel, events, isFavorited, onRegisterToggle
             event={event}
             isFavorited={isFavorited(event.id)}
             isRegistered={event.registered}
+            calendarUrl={getCalendarUrl(event)}
             onRegisterToggle={() => onRegisterToggle(event)}
             onFavoriteToggle={(favorited) => onFavoriteToggle(event.id, favorited)}
           />

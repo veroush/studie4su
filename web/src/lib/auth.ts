@@ -1,8 +1,9 @@
 import { betterAuth } from 'better-auth'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { prisma } from '#/db'
-import { sendResetPasswordEmail } from './email/send-reset-password-email'
+import { canSendEmail, sendResetPasswordEmail } from './email/send-reset-password-email'
 
 // Docs: https://www.better-auth.com/docs/adapters/prisma
 export const auth = betterAuth({
@@ -15,9 +16,20 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     resetPasswordTokenExpiresIn: 3600, // 1 hour — matches v1's RESET_TOKEN_TTL_MS
+    revokeSessionsOnPasswordReset: true, // a reset logs the user out on every device
     sendResetPassword: async ({ user, url }) => {
       await sendResetPasswordEmail(user.email, user.name, url)
     },
+  },
+
+  hooks: {
+    // Better Auth only logs a failed reset email and still answers "sent". Check the
+    // mail server first, for every address alike, so this never reveals who has an account.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/request-password-reset' && !(await canSendEmail())) {
+        throw new APIError('SERVICE_UNAVAILABLE', { message: 'Email is currently unavailable' })
+      }
+    }),
   },
 
   // Carries over the v1 User.role field so `session.user.role`

@@ -85,7 +85,8 @@ function ResetPassword() {
     setPending(false)
 
     if (resetError) {
-      setState('invalid')
+      if (resetError.code === 'INVALID_TOKEN') setState('invalid')
+      else setApiError(t('auth.forgotPasswordGenericError'))
       return
     }
     setState('success')

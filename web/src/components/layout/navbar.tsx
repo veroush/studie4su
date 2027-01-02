@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useRouteContext } from '@tanstack/react-router'
+import { LayoutDashboard } from 'lucide-react'
 import { ProfileDropdown } from './profile-dropdown'
 import { MobileNav } from './mobile-nav'
 import { LangToggle } from './lang-toggle'
@@ -72,8 +73,20 @@ export function Navbar() {
         <div className="flex items-center gap-2.5">
           <LangToggle />
 
+          {session?.user.role === 'admin' && (
+            <Link
+              to="/admin/dashboard"
+              aria-label="Admin View"
+              title="Admin View"
+              className="flex items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--gold)]/60 px-2.5 py-1.5 text-sm font-semibold text-[var(--gold)] transition-colors hover:bg-[var(--gold)] hover:text-[var(--bg-dark)]"
+            >
+              <LayoutDashboard size={16} aria-hidden="true" />
+              <span className="hidden xl:inline">Admin View</span>
+            </Link>
+          )}
+
           {session?.user ? (
-            <ProfileDropdown user={session.user} />
+            <ProfileDropdown user={session.user} compact={session.user.role === 'admin'} />
           ) : (
             <Link
               to="/login"

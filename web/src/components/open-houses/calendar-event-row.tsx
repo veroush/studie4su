@@ -1,5 +1,5 @@
 import { FavoriteButton } from '@/components/common/favorite-button'
-import { MapPin, Clock } from 'lucide-react'
+import { CalendarPlus, MapPin, Clock } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/language-context'
 import { translations } from '@/lib/i18n/translations'
 
@@ -16,6 +16,7 @@ interface CalendarEventRowProps {
   }
   isFavorited?: boolean
   isRegistered?: boolean
+  calendarUrl?: string
   onRegisterToggle?: () => void
   onFavoriteToggle?: (favorited: boolean) => void
 }
@@ -24,6 +25,7 @@ export function CalendarEventRow({
   event,
   isFavorited = false,
   isRegistered = false,
+  calendarUrl,
   onRegisterToggle,
   onFavoriteToggle,
 }: CalendarEventRowProps) {
@@ -61,6 +63,16 @@ export function CalendarEventRow({
           <p className="mb-3 text-sm leading-relaxed text-[#4b5563]">{description}</p>
         )}
 
+        {isRegistered && calendarUrl && (
+          <a
+            href={calendarUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-[#15803d] font-semibold text-[#15803d] transition-colors hover:bg-[#f0fdf4] mb-2 mr-3 px-5 py-2 text-sm"
+          >
+            <CalendarPlus size={16} className="flex-shrink-0" aria-hidden="true" /> {t('openHouses.addToGoogleCalendar')}
+          </a>
+        )}
         {onRegisterToggle && (
           <button
             type="button"

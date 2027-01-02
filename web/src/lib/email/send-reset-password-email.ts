@@ -9,7 +9,30 @@ const makeTransporter = () =>
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
     },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
   })
+
+/** True when the mail server is configured and accepts our login. Sends nothing. */
+export async function canSendEmail() {
+  const missing = ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS'].filter((name) => !process.env[name])
+  if (missing.length > 0) {
+    console.error(`[email] missing settings: ${missing.join(', ')}`)
+    return false
+  }
+  try {
+    await makeTransporter().verify()
+    return true
+  } catch (error) {
+    console.error('[email] mail server not available:', error)
+    return false
+  }
+}
+
+// Names are chosen by users, so they must not be able to add HTML to our emails.
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
 function renderHtml(toName: string, resetUrl: string) {
   return `
@@ -18,7 +41,7 @@ function renderHtml(toName: string, resetUrl: string) {
         <span style="font-family:Georgia,serif;font-size:1.4rem;color:#2fa84f;font-weight:700;">Studie<span style="color:#111827;">4SU</span></span>
       </div>
       <div style="padding:32px;">
-        <h2 style="margin:0 0 12px;font-size:1.3rem;">Hoi ${toName},</h2>
+        <h2 style="margin:0 0 12px;font-size:1.3rem;">Hoi ${escapeHtml(toName)},</h2>
         <p style="color:#4b5563;line-height:1.6;margin:0 0 24px;">
           We hebben een verzoek ontvangen om het wachtwoord van je Studie4SU-account opnieuw in te stellen.
           Klik op de knop hieronder om een nieuw wachtwoord te kiezen.

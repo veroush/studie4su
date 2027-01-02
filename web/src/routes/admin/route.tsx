@@ -197,6 +197,12 @@ function RouteComponent() {
           </div>
 
           <div className="header-actions">
+            <Link to="/" className="btn-view-switch" aria-label="User View" title="User View">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" />
+              </svg>
+              <span>User View</span>
+            </Link>
             <div className="user-info" aria-label={`Logged in as ${user.name ?? user.email}`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />

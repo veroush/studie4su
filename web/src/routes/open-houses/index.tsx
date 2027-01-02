@@ -10,6 +10,7 @@ import { CalendarView } from '@/components/open-houses/calendar-view'
 import { FilterTabs } from '@/components/open-houses/filter-tabs'
 import { ViewToggle } from '@/components/open-houses/view-toggle'
 import { authClient } from '@/lib/auth-client'
+import { googleCalendarUrl } from '@/lib/google-calendar'
 import { useLanguage } from '@/lib/i18n/language-context'
 
 export const Route = createFileRoute('/open-houses/')({ component: OpenHousesPage })
@@ -35,23 +36,6 @@ interface FavoritesIds {
   openhouses: string[]
 }
 
-function addToGoogleCalendar(event: OpenHouseApi, titlePrefix: string, details: string) {
-  const start = new Date(event.date)
-  const end = new Date(start.getTime() + 60 * 60 * 1000)
-  const toGCal = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '')
-
-  const url =
-    'https://calendar.google.com/calendar/render' +
-    '?action=TEMPLATE' +
-    `&text=${encodeURIComponent(titlePrefix + event.school)}` +
-    `&dates=${toGCal(start)}/${toGCal(end)}` +
-    `&details=${encodeURIComponent(details)}` +
-    `&location=${encodeURIComponent(event.location ?? '')}` +
-    '&sf=true'
-
-  window.open(url, '_blank', 'noopener,noreferrer')
-}
-
 function isUpcoming(dateIso: string) {
   const eventDate = new Date(dateIso)
   const today = new Date()
@@ -63,7 +47,7 @@ function OpenHousesPage() {
   const { data: session } = authClient.useSession()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const { t } = useLanguage()
+  const { lang, t } = useLanguage()
 
   const {
     data: events,
@@ -110,19 +94,27 @@ function OpenHousesPage() {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'saved'>('all')
   const [view, setView] = useState<'list' | 'calendar'>('list')
 
+  function getCalendarUrl(event: OpenHouseApi) {
+    const description = lang === 'en' ? event.descriptionEn || event.description : event.description
+    return googleCalendarUrl({
+      title: t('openHouses.calendarEventTitlePrefix') + event.school,
+      start: event.date,
+      details: [description, t('openHouses.addedViaStudie4su')].filter(Boolean).join('\n\n'),
+      location: event.isOnline ? t('openHouses.online') : (event.location ?? ''),
+    })
+  }
+
   const registerMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/openhouses/${id}/register`, { method: 'POST' })
+    mutationFn: async ({ event }: { event: OpenHouseApi; calendarTab: Window | null }) => {
+      const res = await fetch(`/api/openhouses/${event.id}/register`, { method: 'POST' })
       if (!res.ok) throw new Error('Failed to register')
       return res.json()
     },
-    onSuccess: (_data, id) => {
+    onSuccess: (_data, { event, calendarTab }) => {
       queryClient.invalidateQueries({ queryKey: ['openhouses'] })
-      const event = events?.find((e) => e.id === id)
-      if (event) {
-        addToGoogleCalendar(event, t('openHouses.calendarEventTitlePrefix'), t('openHouses.addedViaStudie4su'))
-      }
+      if (calendarTab) calendarTab.location.href = getCalendarUrl(event)
     },
+    onError: (_error, { calendarTab }) => calendarTab?.close(),
   })
 
   const unregisterMutation = useMutation({
@@ -153,7 +145,11 @@ function OpenHousesPage() {
     if (event.registered) {
       unregisterMutation.mutate(event.id)
     } else {
-      registerMutation.mutate(event.id)
+      // Open the tab during the click itself: browsers block tabs that are
+      // opened later, after the server has answered.
+      const calendarTab = window.open('', '_blank')
+      if (calendarTab) calendarTab.opener = null
+      registerMutation.mutate({ event, calendarTab })
     }
   }
 
@@ -206,6 +202,7 @@ function OpenHousesPage() {
                   event={event}
                   isFavorited={isFavorited(event.id)}
                   isRegistered={event.registered}
+                  calendarUrl={getCalendarUrl(event)}
                   onRegisterToggle={() => handleRegisterToggle(event)}
                   onFavoriteToggle={(favorited) => handleFavoriteToggle(event.id, favorited)}
                 />
@@ -217,6 +214,7 @@ function OpenHousesPage() {
             <CalendarView
               events={filtered}
               isFavorited={isFavorited}
+              getCalendarUrl={getCalendarUrl}
               onRegisterToggle={handleRegisterToggle}
               onFavoriteToggle={handleFavoriteToggle}
             />

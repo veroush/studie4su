@@ -1,5 +1,5 @@
 import { FavoriteButton } from '@/components/common/favorite-button'
-import { MapPin, Clock } from 'lucide-react'
+import { CalendarPlus, MapPin, Clock } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n/language-context'
 import { translations } from '@/lib/i18n/translations'
 
@@ -17,6 +17,7 @@ interface EventCardProps {
   variant?: 'preview' | 'list'
   isFavorited?: boolean
   isRegistered?: boolean
+  calendarUrl?: string
   onRegisterToggle?: () => void
   onFavoriteToggle?: (favorited: boolean) => void
 }
@@ -42,6 +43,7 @@ export function EventCard({
   variant = 'list',
   isFavorited = false,
   isRegistered = false,
+  calendarUrl,
   onRegisterToggle,
   onFavoriteToggle,
 }: EventCardProps) {
@@ -115,6 +117,16 @@ export function EventCard({
               ? t('openHouses.onlineDescription')
               : t('openHouses.visitDescription', { school: event.school ?? event.title }))}
         </p>
+        {isRegistered && calendarUrl && (
+          <a
+            href={calendarUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-[#15803d] font-semibold text-[#15803d] transition-colors hover:bg-[#f0fdf4] mb-3 w-full py-3 text-base"
+          >
+            <CalendarPlus size={16} className="flex-shrink-0" aria-hidden="true" /> {t('openHouses.addToGoogleCalendar')}
+          </a>
+        )}
         {onRegisterToggle && (
           <button
             type="button"
